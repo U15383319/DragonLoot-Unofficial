@@ -1,0 +1,16 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="GPL-3.0-only"
+
+[[mods]]
+modId="dragonloot_gametest"
+version="1.0.0"
+displayName="DragonLoot Onyx GameTests"
+description="Automated in-game test suite for DragonLoot Onyx."
+
+[[dependencies.dragonloot_gametest]]
+modId="dragonloot"
+type="required"
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"

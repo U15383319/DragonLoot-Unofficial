@@ -14,8 +14,33 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+sourceSets {
+    main {
+        resources { srcDir 'src/generated/resources' }
+    }
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
 neoForge {
     version = neo_version
+    addModdingDependenciesTo(sourceSets.gametest)
+
+    mods {
+        dragonloot {
+            sourceSet sourceSets.main
+        }
+        dragonloot_gametest {
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    unitTest {
+        enable()
+        testedMod = mods.dragonloot
+    }
 
     runs {
         client {
@@ -27,16 +52,15 @@ neoForge {
             gameDirectory = project.file('run/neoforge/server')
             programArgument '--nogui'
         }
-    }
-
-    mods {
-        dragonloot {
-            sourceSet sourceSets.main
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/neoforge/gametest')
+            sourceSet = sourceSets.gametest
+            loadedMods = [mods.dragonloot, mods.dragonloot_gametest]
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'dragonloot_gametest'
         }
     }
 }
-
-sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
     maven {
@@ -53,6 +77,17 @@ dependencies {
     compileOnly clothConfig
     if (!providers.gradleProperty('withoutClothConfig').isPresent()) {
         runtimeOnly clothConfig
+    }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    systemProperty 'dragonloot.resourcesDir', file('src/main/resources').absolutePath
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
     }
 }
 

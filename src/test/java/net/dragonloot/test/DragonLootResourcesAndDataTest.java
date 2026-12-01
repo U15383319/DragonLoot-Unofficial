@@ -1,0 +1,275 @@
+package net.dragonloot.test;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.dragonloot.DragonLoot;
+import net.dragonloot.config.DragonLootConfig;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DragonLootResourcesAndDataTest {
+
+    private static final Path RESOURCES_ROOT = Path.of(
+            System.getProperty("dragonloot.resourcesDir", Path.of("src", "main", "resources").toString())
+    );
+
+    @Test
+    void allRecipesAreValidAndReferenceRegisteredItems() throws IOException {
+        Path recipeDir = RESOURCES_ROOT.resolve("data/dragonloot/recipe");
+        assertTrue(Files.isDirectory(recipeDir), "Missing recipe directory");
+
+        Set<String> recipeNames = new HashSet<>();
+        try (Stream<Path> files = Files.list(recipeDir)) {
+            List<Path> recipeFiles = files.filter(p -> p.toString().endsWith(".json")).toList();
+            assertEquals(18, recipeFiles.size(), "Expected 18 dragonloot recipes");
+
+            for (Path file : recipeFiles) {
+                String name = file.getFileName().toString().replace(".json", "");
+                recipeNames.add("dragonloot:" + name);
+
+                JsonObject json = parseJson(file);
+                String type = json.get("type").getAsString();
+                if ("minecraft:smithing_transform".equals(type)) {
+                    assertEquals("dragonloot:dragon_upgrade_smithing_template",
+                            json.getAsJsonObject("template").get("item").getAsString(),
+                            () -> "Smithing recipe should use dragon_upgrade_smithing_template: " + file);
+                    assertRegisteredItem(json.getAsJsonObject("base").get("item").getAsString(), file);
+                    assertRegisteredItem(json.getAsJsonObject("addition").get("item").getAsString(), file);
+                    assertRegisteredItem(json.getAsJsonObject("result").get("id").getAsString(), file);
+                } else if ("minecraft:crafting_shaped".equals(type)) {
+                    assertEquals("dragon_upgrade_smithing_template", name);
+                    JsonObject result = json.getAsJsonObject("result");
+                    assertRegisteredItem(result.get("id").getAsString(), file);
+                    assertEquals(2, result.get("count").getAsInt());
+                    for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject("key").entrySet()) {
+                        assertRegisteredItem(entry.getValue().getAsJsonObject().get("item").getAsString(), file);
+                    }
+                } else {
+                    fail("Unexpected recipe type " + type + " in " + file);
+                }
+            }
+        }
+
+        // Verify 100% recipe unlock coverage across advancements
+        Path advDir = RESOURCES_ROOT.resolve("data/dragonloot/advancement");
+        Set<String> unlockedRecipes = new HashSet<>();
+        try (Stream<Path> files = Files.walk(advDir)) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                JsonObject json = parseJson(file);
+                if (json.has("rewards") && json.getAsJsonObject("rewards").has("recipes")) {
+                    for (JsonElement element : json.getAsJsonObject("rewards").getAsJsonArray("recipes")) {
+                        String id = element.getAsString();
+                        assertTrue(recipeNames.contains(id),
+                                () -> "Advancement " + file + " unlocks nonexistent recipe " + id);
+                        unlockedRecipes.add(id);
+                    }
+                }
+            }
+        }
+
+        assertEquals(recipeNames, unlockedRecipes,
+                "Every dragonloot recipe must be unlocked by an advancement");
+    }
+
+    @Test
+    void allTagsAreValidAndResolveDragonLootEntries() throws IOException {
+        Path dataRoot = RESOURCES_ROOT.resolve("data");
+        try (Stream<Path> files = Files.walk(dataRoot)) {
+            List<Path> tagFiles = files
+                    .filter(p -> p.toString().endsWith(".json"))
+                    .filter(p -> p.toString().replace('\\', '/').contains("/tags/"))
+                    .toList();
+            assertFalse(tagFiles.isEmpty(), "Expected tag files");
+
+            for (Path file : tagFiles) {
+                JsonObject json = parseJson(file);
+                JsonArray values = json.getAsJsonArray("values");
+                assertNotNull(values, () -> "Tag missing 'values': " + file);
+                boolean isBlockTag = file.toString().replace('\\', '/').contains("/tags/block/");
+
+                for (JsonElement el : values) {
+                    String entry = el.isJsonObject() ? el.getAsJsonObject().get("id").getAsString() : el.getAsString();
+                    if (entry.startsWith("#")) {
+                        continue;
+                    }
+                    if (isBlockTag) {
+                        assertTrue(BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(entry)),
+                                () -> "Unknown block in tag " + file + ": " + entry);
+                    } else {
+                        assertRegisteredItem(entry, file);
+                    }
+                }
+            }
+        }
+
+        // Verify explosion_resistant tag contains all expected items
+        JsonObject explosionTag = parseJson(RESOURCES_ROOT.resolve("data/dragonloot/tags/item/explosion_resistant.json"));
+        Set<String> explosionItems = new HashSet<>();
+        for (JsonElement el : explosionTag.getAsJsonArray("values")) {
+            explosionItems.add(el.getAsString());
+        }
+        for (String expected : List.of(
+                "dragonloot:dragon_scale",
+                "dragonloot:dragon_helmet",
+                "dragonloot:dragon_chestplate",
+                "dragonloot:dragon_leggings",
+                "dragonloot:dragon_boots",
+                "dragonloot:upgraded_dragon_chestplate",
+                "dragonloot:dragon_pickaxe",
+                "dragonloot:dragon_shovel",
+                "dragonloot:dragon_axe",
+                "dragonloot:dragon_hoe",
+                "dragonloot:dragon_sword",
+                "dragonloot:dragon_mace",
+                "dragonloot:dragon_bow",
+                "dragonloot:dragon_crossbow",
+                "dragonloot:dragon_trident",
+                "dragonloot:dragon_shield",
+                "dragonloot:dragon_anvil",
+                "dragonloot:dragon_horse_armor"
+        )) {
+            assertTrue(explosionItems.contains(expected), () -> "Missing from explosion_resistant tag: " + expected);
+        }
+
+        // Verify dragon_anvil is in minecraft:anvil block tag (which inherits mineable/pickaxe)
+        JsonObject anvilTag = parseJson(RESOURCES_ROOT.resolve("data/minecraft/tags/block/anvil.json"));
+        boolean hasDragonAnvil = false;
+        for (JsonElement el : anvilTag.getAsJsonArray("values")) {
+            if ("dragonloot:dragon_anvil".equals(el.getAsString())) {
+                hasDragonAnvil = true;
+            }
+        }
+        assertTrue(hasDragonAnvil, "dragonloot:dragon_anvil must be in minecraft:anvil block tag");
+    }
+
+    @Test
+    void blockLootTableDropsDragonAnvil() throws IOException {
+        Path lootTable = RESOURCES_ROOT.resolve("data/dragonloot/loot_table/blocks/dragon_anvil.json");
+        JsonObject json = parseJson(lootTable);
+        assertEquals("minecraft:block", json.get("type").getAsString());
+        JsonObject entry = json.getAsJsonArray("pools").get(0).getAsJsonObject()
+                .getAsJsonArray("entries").get(0).getAsJsonObject();
+        assertEquals("dragonloot:dragon_anvil", entry.get("name").getAsString());
+    }
+
+    @Test
+    void allModelsTexturesAndAtlasesExist() throws IOException {
+        Path assetsRoot = RESOURCES_ROOT.resolve("assets/dragonloot");
+
+        // Every registered dragonloot item has an item model
+        for (ResourceLocation key : BuiltInRegistries.ITEM.keySet()) {
+            if (DragonLoot.MOD_ID.equals(key.getNamespace())) {
+                Path modelPath = assetsRoot.resolve("models/item/" + key.getPath() + ".json");
+                assertTrue(Files.isRegularFile(modelPath), () -> "Missing item model for " + key);
+            }
+        }
+
+        // Every dragonloot:* texture referenced in any model JSON exists as a PNG
+        try (Stream<Path> files = Files.walk(assetsRoot.resolve("models"))) {
+            for (Path modelFile : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                JsonObject json = parseJson(modelFile);
+                if (!json.has("textures")) {
+                    continue;
+                }
+                for (Map.Entry<String, JsonElement> tex : json.getAsJsonObject("textures").entrySet()) {
+                    String ref = tex.getValue().getAsString();
+                    if (ref.startsWith("dragonloot:")) {
+                        String rel = ref.substring("dragonloot:".length());
+                        Path png = assetsRoot.resolve("textures/" + rel + ".png");
+                        assertTrue(Files.isRegularFile(png),
+                                () -> "Missing texture " + png + " referenced by " + modelFile);
+                    }
+                }
+            }
+        }
+
+        // Core entity, armor, and custom renderer textures exist
+        for (String requiredTexture : List.of(
+                "textures/entity/dragon_helmet_3d.png",
+                "textures/entity/dragon_elytra.png",
+                "textures/entity/dragon_trident.png",
+                "textures/entity/dragon_shield_base_nopattern.png",
+                "textures/entity/horse/armor/horse_armor_dragon.png",
+                "textures/models/armor/dragon_layer_1.png",
+                "textures/models/armor/dragon_layer_2.png",
+                "textures/item/empty_slot_dragon_scale.png"
+        )) {
+            assertTrue(Files.isRegularFile(assetsRoot.resolve(requiredTexture)),
+                    () -> "Missing required texture: " + requiredTexture);
+        }
+
+        // Shield atlas registers the dragon shield sprite
+        JsonObject shieldAtlas = parseJson(RESOURCES_ROOT.resolve("assets/minecraft/atlases/shield_patterns.json"));
+        boolean foundShieldSprite = false;
+        for (JsonElement src : shieldAtlas.getAsJsonArray("sources")) {
+            JsonObject obj = src.getAsJsonObject();
+            if ("dragonloot:entity/dragon_shield_base_nopattern".equals(obj.get("resource").getAsString())) {
+                foundShieldSprite = true;
+            }
+        }
+        assertTrue(foundShieldSprite, "shield_patterns.json must include dragon_shield_base_nopattern");
+    }
+
+    @Test
+    void localizationFilesAreValidAndPrimaryLocalesAreComplete() throws IOException {
+        Path langDir = RESOURCES_ROOT.resolve("assets/dragonloot/lang");
+        List<String> allLangs = List.of("en_us.json", "zh_cn.json", "ru_ru.json", "ko_kr.json", "pt_br.json");
+        for (String lang : allLangs) {
+            JsonObject json = parseJson(langDir.resolve(lang));
+            assertFalse(json.isEmpty(), () -> "Empty lang file: " + lang);
+            for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+                assertFalse(entry.getValue().getAsString().isBlank(),
+                        () -> "Blank translation for key " + entry.getKey() + " in " + lang);
+            }
+        }
+
+        for (String primary : List.of("en_us.json", "zh_cn.json")) {
+            JsonObject json = parseJson(langDir.resolve(primary));
+
+            for (ResourceLocation key : BuiltInRegistries.ITEM.keySet()) {
+                if (DragonLoot.MOD_ID.equals(key.getNamespace()) && !"dragon_anvil".equals(key.getPath())) {
+                    String langKey = "item.dragonloot." + key.getPath();
+                    assertTrue(json.has(langKey), () -> primary + " missing item key: " + langKey);
+                }
+            }
+            assertTrue(json.has("block.dragonloot.dragon_anvil"), () -> primary + " missing block.dragonloot.dragon_anvil");
+            assertTrue(json.has("entity.dragonloot.dragon_trident"), () -> primary + " missing entity.dragonloot.dragon_trident");
+            assertTrue(json.has("itemGroup.dragonloot.dragonloot"), () -> primary + " missing creative tab key");
+            assertTrue(json.has("dragonloot.advancements.dragon_armor.title"), () -> primary + " missing advancement title");
+            assertTrue(json.has("dragonloot.advancements.dragon_armor.description"), () -> primary + " missing advancement description");
+            assertTrue(json.has("text.autoconfig.dragonloot.title"), () -> primary + " missing config title");
+            assertTrue(json.has("text.autoconfig.dragonloot.category.general"), () -> primary + " missing config category");
+
+            for (String configKey : DragonLootConfig.SPEC.getSpec().valueMap().keySet()) {
+                String optionKey = "text.autoconfig.dragonloot.option." + configKey;
+                assertTrue(json.has(optionKey), () -> primary + " missing config translation key: " + optionKey);
+            }
+        }
+    }
+
+    private static JsonObject parseJson(Path path) throws IOException {
+        assertTrue(Files.isRegularFile(path), () -> "Missing JSON file: " + path);
+        return JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8)).getAsJsonObject();
+    }
+
+    private static void assertRegisteredItem(String itemId, Path sourceFile) {
+        ResourceLocation loc = ResourceLocation.parse(itemId);
+        assertTrue(BuiltInRegistries.ITEM.containsKey(loc),
+                () -> "Unregistered item " + itemId + " referenced in " + sourceFile);
+    }
+}
