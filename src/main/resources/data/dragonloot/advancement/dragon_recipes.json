@@ -5,14 +5,20 @@
             "dragonloot:dragon_anvil",
             "dragonloot:dragon_axe",
             "dragonloot:dragon_boots",
+            "dragonloot:dragon_bow",
             "dragonloot:dragon_chestplate",
+            "dragonloot:dragon_crossbow",
             "dragonloot:dragon_helmet",
             "dragonloot:dragon_hoe",
+            "dragonloot:dragon_horse_armor",
             "dragonloot:dragon_leggings",
             "dragonloot:dragon_mace",
             "dragonloot:dragon_pickaxe",
+            "dragonloot:dragon_shield",
             "dragonloot:dragon_shovel",
-            "dragonloot:dragon_sword"
+            "dragonloot:dragon_sword",
+            "dragonloot:dragon_trident",
+            "dragonloot:upgraded_dragon_chestplate"
         ]
     },
     "criteria": {

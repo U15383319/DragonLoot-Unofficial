@@ -4,6 +4,7 @@
   "package": "net.dragonloot.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["AnvilBlockMixin", "ItemStackMixin", "PlayerMixin"],
+  "client": ["client.ItemInHandRendererMixin"],
   "injectors": {
     "defaultRequire": 1
   }
