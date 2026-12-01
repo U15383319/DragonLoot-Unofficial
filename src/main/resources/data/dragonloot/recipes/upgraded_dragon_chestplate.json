@@ -1,15 +1,54 @@
 {
-  "type": "minecraft:smithing_transform",
-  "base": {
-    "item": "dragonloot:dragon_chestplate"
-  },
-  "addition": {
-    "item": "minecraft:elytra"
-  },
-  "result": {
-    "item": "dragonloot:upgraded_dragon_chestplate"
-  },
-  "template": {
-    "item": "dragonloot:dragon_upgrade_smithing_template"
-  }
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "netherite_ext"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:smithing_transform",
+        "base": {
+          "item": "dragonloot:dragon_chestplate"
+        },
+        "addition": {
+          "item": "netherite_ext:netherite_elytra"
+        },
+        "result": {
+          "item": "dragonloot:upgraded_dragon_chestplate"
+        },
+        "template": {
+          "item": "dragonloot:dragon_upgrade_smithing_template"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:not",
+          "value": {
+            "type": "forge:mod_loaded",
+            "modid": "netherite_ext"
+          }
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:smithing_transform",
+        "base": {
+          "item": "dragonloot:dragon_chestplate"
+        },
+        "addition": {
+          "item": "minecraft:elytra"
+        },
+        "result": {
+          "item": "dragonloot:upgraded_dragon_chestplate"
+        },
+        "template": {
+          "item": "dragonloot:dragon_upgrade_smithing_template"
+        }
+      }
+    }
+  ]
 }

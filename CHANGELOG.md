@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2
+
+- Drop dragon scales at Ender Dragon death tick 150 above the exit portal instead of immediately on death.
+- Restore Dragon Bow aiming FOV zoom and first-person offhand hiding when drawing the dragon bow or holding a charged dragon crossbow.
+- Enforce the `#dragonloot:explosion_resistant` item tag directly on item entities so datapacks can customize explosion immunity.
+- Unlock all dragon smithing recipes and the upgrade template duplication recipe in the recipe book.
+- Add automatic [Netherite Extension](https://modrinth.com/mod/netheriteextension) (`netherite_ext`) smithing compatibility when installed.
+
 ## 1.0.1
 
 - Extend a successful dragon axe shield disable by 20 ticks by default. The dragon shield applies its cooldown multiplier to the combined duration.

@@ -5,7 +5,7 @@ An unofficial Forge port of [DragonLoot](https://github.com/GitPois1x/DragonLoot
 ## Differences from the original
 
 - Requires Minecraft 1.20.1, Forge 47.x, and Java 17 or later.
-- Dragon upgrades use a dedicated smithing template found in End City treasure chests. Duplicate it with seven popped chorus fruit and an obsidian block. Netherite Plus gear is unsupported for dragon upgrades.
+- Dragon upgrades use a dedicated smithing template found in End City treasure chests. Duplicate it with seven popped chorus fruit and an obsidian block. When [Netherite Extension](https://modrinth.com/mod/netheriteextension) (`netherite_ext`) is installed, the dragon horse armor, trident, bow, crossbow, shield, and winged chestplate automatically upgrade from its netherite gear.
 - Adds a dragon shield that recovers in 40% of the standard disable time by default.
 - The dragon sword has 0.5 blocks of extra melee reach by default.
 - The dragon axe adds 1 second to the cooldown of shields it disables by default.
