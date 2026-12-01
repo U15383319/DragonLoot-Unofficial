@@ -6,12 +6,21 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.container.RepairContainer;
 import net.minecraft.util.IWorldPosCallable;
+import net.minecraft.util.IntReferenceHolder;
 import net.minecraft.item.ItemStack;
 import net.minecraft.block.BlockState;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 public class DragonAnvilMenu extends RepairContainer {
+    private final IntReferenceHolder costHolder;
+
     public DragonAnvilMenu(int containerId, PlayerInventory inventory, IWorldPosCallable access) {
         super(containerId, inventory, access);
+        this.costHolder = ObfuscationReflectionHelper.getPrivateValue(RepairContainer.class, this, "field_82854_e");
+    }
+
+    public int getDragonAnvilCost() {
+        return this.costHolder.get();
     }
 
     @Override
@@ -22,14 +31,15 @@ public class DragonAnvilMenu extends RepairContainer {
     @Override
     public void createResult() {
         super.createResult();
-        if (DragonLootConfig.dragonAnvilNoCap() && getCost() > 30) {
+        if (DragonLootConfig.dragonAnvilNoCap() && getDragonAnvilCost() > 30) {
             setMaximumCost(30);
         }
     }
 
     @Override
     protected boolean mayPickup(PlayerEntity player, boolean hasOutput) {
-        return hasOutput && getCost() > 0 && (player.abilities.instabuild || player.experienceLevel >= getCost());
+        int currentCost = getDragonAnvilCost();
+        return hasOutput && currentCost > 0 && (player.abilities.instabuild || player.experienceLevel >= currentCost);
     }
 
     @Override
