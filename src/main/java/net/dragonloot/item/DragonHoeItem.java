@@ -1,16 +1,10 @@
 package net.dragonloot.item;
 
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Tier;
 
 public class DragonHoeItem extends HoeItem {
     public DragonHoeItem(Tier tier, int attackDamage, float attackSpeed, Properties properties) {
         super(tier, attackDamage, attackSpeed, properties);
-    }
-
-    @Override
-    public boolean canBeHurtBy(DamageSource source) {
-        return !source.isExplosion() && super.canBeHurtBy(source);
     }
 }
