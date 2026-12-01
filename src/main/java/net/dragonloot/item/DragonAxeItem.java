@@ -4,7 +4,6 @@ import net.dragonloot.DragonLoot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.DamageSource;
 import net.minecraft.item.AxeItem;
 import net.minecraft.item.IItemTier;
 
@@ -20,10 +19,5 @@ public class DragonAxeItem extends AxeItem {
             DragonLoot.trackDragonAxeShieldDisable((PlayerEntity) defender, shield);
         }
         return canDisable;
-    }
-
-    @Override
-    public boolean canBeHurtBy(DamageSource source) {
-        return !source.isExplosion() && super.canBeHurtBy(source);
     }
 }

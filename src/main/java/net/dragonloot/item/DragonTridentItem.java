@@ -12,7 +12,6 @@ import net.minecraft.util.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
-import net.minecraft.util.DamageSource;
 import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MoverType;
@@ -124,10 +123,5 @@ public class DragonTridentItem extends TridentItem {
     @Override
     public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlotType slot) {
         return slot == EquipmentSlotType.MAINHAND ? defaultModifiers : super.getDefaultAttributeModifiers(slot);
-    }
-
-    @Override
-    public boolean canBeHurtBy(DamageSource source) {
-        return !source.isExplosion() && super.canBeHurtBy(source);
     }
 }

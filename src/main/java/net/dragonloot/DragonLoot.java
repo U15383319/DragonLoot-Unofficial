@@ -8,7 +8,6 @@ import net.dragonloot.init.ModAttributes;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.entity.boss.dragon.EnderDragonEntity;
-import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.util.CooldownTracker;
@@ -16,7 +15,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.AnvilRepairEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -63,14 +62,17 @@ public class DragonLoot {
     }
 
     @SubscribeEvent
-    public void onDragonDrops(LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof EnderDragonEntity) || event.getEntity().level.isClientSide()) {
+    public void onDragonUpdate(LivingEvent.LivingUpdateEvent event) {
+        if (!(event.getEntityLiving() instanceof EnderDragonEntity) || event.getEntityLiving().level.isClientSide()) {
             return;
         }
-        EnderDragonEntity dragon = (EnderDragonEntity) event.getEntity();
+        EnderDragonEntity dragon = (EnderDragonEntity) event.getEntityLiving();
+        if (!dragon.isDeadOrDying() || dragon.dragonDeathTime != 150) {
+            return;
+        }
 
         int nearbyPlayers = dragon.level.getEntitiesOfClass(
-                net.minecraft.entity.player.PlayerEntity.class,
+                PlayerEntity.class,
                 new AxisAlignedBB(dragon.blockPosition()).inflate(128.0D),
                 player -> !player.isSpectator()).size();
 
@@ -82,8 +84,7 @@ public class DragonLoot {
         }
 
         for (int i = 0; i < total; i++) {
-            event.getDrops().add(new ItemEntity(dragon.level, dragon.getX(), dragon.getY(), dragon.getZ(),
-                    new ItemStack(ModItems.DRAGON_SCALE.get())));
+            dragon.spawnAtLocation(new ItemStack(ModItems.DRAGON_SCALE.get()));
         }
     }
 

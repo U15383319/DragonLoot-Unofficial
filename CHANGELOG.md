@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2
+
+- Drop Ender Dragon scales at death tick 150 so they appear with the dragon's death animation instead of immediately when fatal damage is dealt.
+- Add aiming FOV zoom for the dragon bow matching vanilla bow behavior.
+- Enforce the `#dragonloot:explosion_resistant` item tag on dropped item entities instead of hardcoding explosion immunity per item class.
+- Hide the offhand item in first person and apply vanilla crossbow first-person rendering while holding a charged dragon crossbow.
+- Unlock all dragon gear smithing recipes in the recipe book upon obtaining a dragon scale.
+
 ## 1.0.1
 
 - Extend a successful dragon axe shield disable by 20 ticks by default. The dragon shield applies its cooldown multiplier to the combined duration.

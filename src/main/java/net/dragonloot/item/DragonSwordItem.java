@@ -3,7 +3,6 @@ package net.dragonloot.item;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.dragonloot.config.DragonLootConfig;
-import net.minecraft.util.DamageSource;
 import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.entity.ai.attributes.Attribute;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
@@ -32,10 +31,5 @@ public class DragonSwordItem extends SwordItem {
         builder.put(ModAttributes.ATTACK_RANGE_BONUS.get(), new AttributeModifier(ENTITY_REACH_MODIFIER_UUID, "Dragon sword reach",
                 DragonLootConfig.dragonSwordEntityReachBonus(), AttributeModifier.Operation.ADDITION));
         return builder.build();
-    }
-
-    @Override
-    public boolean canBeHurtBy(DamageSource source) {
-        return !source.isExplosion() && super.canBeHurtBy(source);
     }
 }

@@ -1,6 +1,5 @@
 package net.dragonloot.item;
 
-import net.minecraft.util.DamageSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
@@ -31,10 +30,5 @@ public class DragonCrossbowItem extends CrossbowItem {
             return ActionResult.consume(stack);
         }
         return super.use(level, player, hand);
-    }
-
-    @Override
-    public boolean canBeHurtBy(DamageSource source) {
-        return !source.isExplosion() && super.canBeHurtBy(source);
     }
 }

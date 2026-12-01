@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import java.util.UUID;
 import net.minecraft.util.SoundEvents;
-import net.minecraft.util.DamageSource;
 import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.attributes.Attribute;
@@ -66,10 +65,5 @@ public class DragonArmorItem extends ArmorItem {
         ItemStack brokenElytra = new ItemStack(Items.ELYTRA);
         brokenElytra.setDamageValue(Items.ELYTRA.getMaxDamage(brokenElytra));
         entity.setItemSlot(EquipmentSlotType.CHEST, brokenElytra);
-    }
-
-    @Override
-    public boolean canBeHurtBy(DamageSource source) {
-        return !source.isExplosion() && super.canBeHurtBy(source);
     }
 }
