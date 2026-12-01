@@ -41,7 +41,7 @@
   "text.autoconfig.dragonloot.option.dragon_armor_knockback_resistance": "Сопротивление отбрасыванию драконьей брони",
   "text.autoconfig.dragonloot.option.dragon_armor_enchantability": "Зачаровываемость драконьей брони",
   "text.autoconfig.dragonloot.option.dragon_tool_enchantability": "Зачаровываемость драконьих инструментов",
-  "text.autoconfig.dragonloot.option.dragon_mace_knockback_resistance": "Дополнительное сопротивление отбрасыванию с драконьей булавой",
+  "text.autoconfig.dragonloot.option.dragon_mace_safe_fall_distance_bonus": "Бонус безопасной высоты падения драконьей булавы",
   "text.autoconfig.dragonloot.option.dragon_axe_shield_disable_bonus_ticks": "Дополнительное время блокировки щита драконьим топором (тики)",
 
   "dragonloot.advancements.dragon_armor.title": "Из чешуи зверя",

@@ -40,7 +40,7 @@
     "text.autoconfig.dragonloot.option.dragon_armor_toughness": "Dragon Armour Toguness",
     "text.autoconfig.dragonloot.option.dragon_armor_knockback_resistance": "Resistência de Knockback de Armadura de Dragão",
     "text.autoconfig.dragonloot.option.dragon_armor_enchantability": "Encantabilidade da Armadura de Dragão",
-    "text.autoconfig.dragonloot.option.dragon_mace_knockback_resistance": "Bônus de resistência a repulsão da maça de dragão",
+    "text.autoconfig.dragonloot.option.dragon_mace_safe_fall_distance_bonus": "Bônus de distância segura de queda da maça de dragão",
     "text.autoconfig.dragonloot.option.dragon_axe_shield_disable_bonus_ticks": "Tempo adicional de recarga do escudo pelo machado de dragão (ticks)",
   
     "dragonloot.advancements.dragon_armor.title": "Das escalas da besta",

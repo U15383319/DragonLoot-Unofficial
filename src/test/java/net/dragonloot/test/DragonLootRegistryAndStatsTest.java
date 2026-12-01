@@ -173,12 +173,12 @@ class DragonLootRegistryAndStatsTest {
         assertEquals(1.0D, sumAttribute(hoe, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND), 1e-6D);
         assertEquals(-2.0D, sumAttribute(hoe, Attributes.ATTACK_SPEED, EquipmentSlotGroup.MAINHAND), 1e-6D);
 
-        // Mace: vanilla 5 + 5/5 = 6, knockback resistance +0.10, enchantability 20, repaired by dragon scale
+        // Mace: vanilla 5 + 5/5 = 6, safe fall distance +3.0, enchantability 20, repaired by dragon scale
         DragonMaceItem maceItem = assertInstanceOf(DragonMaceItem.class, ModItems.DRAGON_MACE.get());
         ItemStack mace = new ItemStack(maceItem);
         assertEquals(expectedToolDurability, mace.getMaxDamage());
         assertEquals(6.0D, sumAttribute(mace, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND), 1e-6D);
-        assertEquals(0.10D, sumAttribute(mace, Attributes.KNOCKBACK_RESISTANCE, EquipmentSlotGroup.MAINHAND), 1e-6D);
+        assertEquals(3.0D, sumAttribute(mace, Attributes.SAFE_FALL_DISTANCE, EquipmentSlotGroup.MAINHAND), 1e-6D);
         assertEquals(20, maceItem.getEnchantmentValue());
         assertTrue(maceItem.isValidRepairItem(mace, new ItemStack(ModItems.DRAGON_SCALE.get())));
         assertFalse(maceItem.isValidRepairItem(mace, new ItemStack(Items.BREEZE_ROD)));

@@ -21,9 +21,9 @@ public class DragonMaceItem extends MaceItem {
                                         VANILLA_ATTACK_DAMAGE + DragonLootConfig.itemBaseDamage() / 5.0D,
                                         AttributeModifier.Operation.ADD_VALUE),
                                 EquipmentSlotGroup.MAINHAND)
-                        .withModifierAdded(Attributes.KNOCKBACK_RESISTANCE,
-                                new AttributeModifier(DragonLoot.id("dragon_mace_knockback_resistance"),
-                                        DragonLootConfig.dragonMaceKnockbackResistance(), AttributeModifier.Operation.ADD_VALUE),
+                        .withModifierAdded(Attributes.SAFE_FALL_DISTANCE,
+                                new AttributeModifier(DragonLoot.id("dragon_mace_safe_fall_distance"),
+                                        DragonLootConfig.dragonMaceSafeFallDistanceBonus(), AttributeModifier.Operation.ADD_VALUE),
                                 EquipmentSlotGroup.MAINHAND)));
     }
 

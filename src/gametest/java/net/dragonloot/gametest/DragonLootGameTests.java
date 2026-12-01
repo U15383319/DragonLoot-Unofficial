@@ -47,6 +47,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -467,10 +468,11 @@ public final class DragonLootGameTests {
     }
 
     @GameTest(template = EMPTY_TEMPLATE)
-    public static void dragonSwordReachAndMaceKnockbackResistance(GameTestHelper helper) {
+    public static void dragonSwordReachAndMaceSafeFallDistance(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
         ServerPlayer player = makeSurvivalServerPlayer(helper);
         double baseReach = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
-        double baseKbRes = player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        double baseSafeFall = player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
 
         // Equip Dragon Sword and run real LivingEntity equipment tracking via doTick()
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.DRAGON_SWORD.get()));
@@ -483,10 +485,20 @@ public final class DragonLootGameTests {
         // Swap to Dragon Mace and run real LivingEntity equipment tracking via doTick()
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.DRAGON_MACE.get()));
         player.doTick();
-        double maceKbRes = player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-        helper.assertTrue(Math.abs((maceKbRes - baseKbRes) - DragonLootConfig.dragonMaceKnockbackResistance()) < 1e-6D,
-                "Dragon Mace must add " + DragonLootConfig.dragonMaceKnockbackResistance()
-                        + " knockback resistance (base=" + baseKbRes + ", withMace=" + maceKbRes + ")");
+        double maceSafeFall = player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
+        helper.assertTrue(Math.abs((maceSafeFall - baseSafeFall) - DragonLootConfig.dragonMaceSafeFallDistanceBonus()) < 1e-6D,
+                "Dragon Mace must add " + DragonLootConfig.dragonMaceSafeFallDistanceBonus()
+                        + " safe fall distance (base=" + baseSafeFall + ", withMace=" + maceSafeFall + ")");
+
+        // Verify a 5.5-block fall takes 0 damage while holding Dragon Mace, and Smash Attack still triggers at > 1.5 blocks
+        float hpBefore = player.getHealth();
+        player.causeFallDamage(5.5F, 1.0F, level.damageSources().fall());
+        helper.assertTrue(player.getHealth() == hpBefore,
+                "Holding Dragon Mace must negate fall damage for a 5.5-block fall");
+
+        player.fallDistance = 2.0F;
+        helper.assertTrue(MaceItem.canSmashAttack(player),
+                "Safe fall distance bonus must not prevent Mace smash attacks at fallDistance > 1.5");
 
         helper.succeed();
     }

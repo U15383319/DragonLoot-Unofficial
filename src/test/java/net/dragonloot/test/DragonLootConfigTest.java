@@ -32,7 +32,7 @@ class DragonLootConfigTest {
                 "dragon_anvil_max_cost",
                 "dragon_shield_disable_cooldown_multiplier",
                 "dragon_sword_entity_reach_bonus",
-                "dragon_mace_knockback_resistance",
+                "dragon_mace_safe_fall_distance_bonus",
                 "dragon_axe_shield_disable_bonus_ticks"
         );
 
@@ -60,7 +60,7 @@ class DragonLootConfigTest {
         assertEquals(30, DragonLootConfig.dragonAnvilMaxCost());
         assertEquals(0.4D, DragonLootConfig.dragonShieldDisableCooldownMultiplier(), 1e-6D);
         assertEquals(0.5D, DragonLootConfig.dragonSwordEntityReachBonus(), 1e-6D);
-        assertEquals(0.10D, DragonLootConfig.dragonMaceKnockbackResistance(), 1e-6D);
+        assertEquals(3.0D, DragonLootConfig.dragonMaceSafeFallDistanceBonus(), 1e-6D);
         assertEquals(20, DragonLootConfig.dragonAxeShieldDisableBonusTicks());
     }
 
@@ -78,7 +78,7 @@ class DragonLootConfigTest {
                 "dragon_item_durability_multiplier",
                 "dragon_item_base_damage",
                 "dragon_tool_enchantability",
-                "dragon_mace_knockback_resistance"
+                "dragon_mace_safe_fall_distance_bonus"
         );
 
         for (String key : DragonLootConfig.SPEC.getSpec().valueMap().keySet()) {

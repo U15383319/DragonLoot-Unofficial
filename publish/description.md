@@ -8,7 +8,7 @@ An unofficial NeoForge port of [DragonLoot](https://github.com/GitPois1x/DragonL
 - Dragon upgrades use a dedicated smithing template found in End City treasure chests. Duplicate it with seven popped chorus fruit, an obsidian block, and an existing template. When [Netherite Extension](https://modrinth.com/mod/netheriteextension) (`netherite_ext`) is installed, the dragon horse armor, trident, bow, crossbow, shield, and winged chestplate automatically upgrade from its netherite gear.
 - Adds a dragon shield that recovers in 40% of the standard disable time by default.
 - The dragon sword has 0.5 blocks of extra melee reach by default.
-- The dragon mace grants 10% knockback resistance in the main hand by default.
+- The dragon mace grants 3 blocks of extra safe fall distance in the main hand by default.
 - The dragon axe adds 1 second to the cooldown of shields it disables by default.
 - The dragon trident can use Riptide in water, lava, and other NeoForge liquids.
 - The dragon anvil charges 80% of the normal cost, up to 30 levels by default.

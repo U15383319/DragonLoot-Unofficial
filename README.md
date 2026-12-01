@@ -9,7 +9,7 @@ Defeat the Ender Dragon for scales and use them to upgrade armor, tools, weapons
 - Dragon upgrades use a dedicated smithing template found in End City treasure chests. Duplicate it with seven popped chorus fruit, an obsidian block, and an existing template.
 - The dragon shield has a configurable disable cooldown, set to 40% of the standard duration by default.
 - The dragon sword has a configurable melee reach bonus of 0.5 blocks by default.
-- The dragon mace grants 10% knockback resistance in the main hand by default and can be repaired with dragon scales.
+- The dragon mace grants 3 blocks of extra safe fall distance in the main hand by default and can be repaired with dragon scales.
 - The dragon axe adds 1 second to the cooldown of shields it disables by default.
 - The dragon trident can use Riptide in water, lava, and other NeoForge liquids.
 - When [Netherite Extension](https://modrinth.com/mod/netheriteextension) (`netherite_ext`) is installed, smithing upgrades for the dragon horse armor, trident, bow, crossbow, shield, and winged dragon chestplate automatically use its netherite gear instead of vanilla items.
