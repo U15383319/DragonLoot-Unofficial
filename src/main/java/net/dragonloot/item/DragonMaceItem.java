@@ -4,8 +4,6 @@ import net.dragonloot.DragonLoot;
 import net.dragonloot.config.DragonLootConfig;
 import net.dragonloot.init.ModItems;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -37,10 +35,5 @@ public class DragonMaceItem extends MaceItem {
     @Override
     public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
         return ingredient.is(ModItems.DRAGON_SCALE.get());
-    }
-
-    @Override
-    public boolean canBeHurtBy(ItemStack stack, DamageSource source) {
-        return !source.is(DamageTypeTags.IS_EXPLOSION) && super.canBeHurtBy(stack, source);
     }
 }

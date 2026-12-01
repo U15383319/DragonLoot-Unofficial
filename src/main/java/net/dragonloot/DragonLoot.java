@@ -11,7 +11,6 @@ import net.dragonloot.menu.DragonAnvilMenu;
 import net.minecraft.util.Mth;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
@@ -22,8 +21,8 @@ import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -56,8 +55,11 @@ public class DragonLoot {
     }
 
     @SubscribeEvent
-    public void onDragonDrops(LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof EnderDragon dragon) || dragon.level().isClientSide()) {
+    public void onDragonDeathTick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof EnderDragon dragon)
+                || dragon.level().isClientSide()
+                || !dragon.isDeadOrDying()
+                || dragon.dragonDeathTime != 150) {
             return;
         }
 
@@ -74,8 +76,7 @@ public class DragonLoot {
         }
 
         for (int i = 0; i < total; i++) {
-            event.getDrops().add(new ItemEntity(dragon.level(), dragon.getX(), dragon.getY(), dragon.getZ(),
-                    new ItemStack(ModItems.DRAGON_SCALE.get())));
+            dragon.spawnAtLocation(new ItemStack(ModItems.DRAGON_SCALE.get()));
         }
     }
 

@@ -14,12 +14,17 @@ import net.dragonloot.init.ModItems;
 import net.dragonloot.init.ModMenus;
 import net.dragonloot.client.render.DragonShieldRenderer;
 import net.dragonloot.client.render.DragonTridentItemRenderer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.ChargedProjectiles;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -49,6 +54,8 @@ public final class DragonLootClient {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        NeoForge.EVENT_BUS.addListener(DragonLootClient::onComputeFovModifier);
+
         if (ModList.get().isLoaded("cloth_config")) {
             ModList.get().getModContainerById(DragonLoot.MOD_ID).orElseThrow()
                     .registerExtensionPoint(IConfigScreenFactory.class,
@@ -138,5 +145,16 @@ public final class DragonLootClient {
         if (baseModel != null && inHandModel != null && throwingModel != null) {
             event.getModels().put(DRAGON_TRIDENT_MODEL, new DragonTridentBakedModel(baseModel, inHandModel, throwingModel));
         }
+    }
+
+    private static void onComputeFovModifier(ComputeFovModifierEvent event) {
+        Player player = event.getPlayer();
+        if (!player.isUsingItem() || !player.getUseItem().is(ModItems.DRAGON_BOW.get())) {
+            return;
+        }
+        float drawProgress = player.getTicksUsingItem() / 20.0F;
+        drawProgress = drawProgress > 1.0F ? 1.0F : drawProgress * drawProgress;
+        float fov = event.getFovModifier() * (1.0F - drawProgress * 0.15F);
+        event.setNewFovModifier((float) Mth.lerp(Minecraft.getInstance().options.fovEffectScale().get(), 1.0F, fov));
     }
 }

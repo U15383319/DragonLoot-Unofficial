@@ -1,9 +1,7 @@
 package net.dragonloot.item;
 
 import net.minecraft.core.Holder;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
@@ -41,10 +39,5 @@ public class DragonArmorItem extends ArmorItem {
         ItemStack brokenElytra = new ItemStack(Items.ELYTRA);
         brokenElytra.setDamageValue(brokenElytra.getMaxDamage());
         entity.setItemSlot(EquipmentSlot.CHEST, brokenElytra);
-    }
-
-    @Override
-    public boolean canBeHurtBy(ItemStack stack, DamageSource source) {
-        return !source.is(DamageTypeTags.IS_EXPLOSION) && super.canBeHurtBy(stack, source);
     }
 }

@@ -7,10 +7,8 @@ import net.minecraft.core.Position;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -102,10 +100,5 @@ public class DragonTridentItem extends TridentItem {
         DragonTridentEntity trident = new DragonTridentEntity(level, position, stack);
         trident.pickup = AbstractArrow.Pickup.ALLOWED;
         return trident;
-    }
-
-    @Override
-    public boolean canBeHurtBy(ItemStack stack, DamageSource source) {
-        return !source.is(DamageTypeTags.IS_EXPLOSION) && super.canBeHurtBy(stack, source);
     }
 }
