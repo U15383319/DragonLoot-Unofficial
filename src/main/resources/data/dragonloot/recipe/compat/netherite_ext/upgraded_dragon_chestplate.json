@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "netherite_ext"
+    }
+  ],
+  "type": "minecraft:smithing_transform",
+  "base": {
+    "item": "dragonloot:dragon_chestplate"
+  },
+  "addition": {
+    "item": "netherite_ext:netherite_elytra"
+  },
+  "result": {
+    "id": "dragonloot:upgraded_dragon_chestplate"
+  },
+  "template": {
+    "item": "dragonloot:dragon_upgrade_smithing_template"
+  }
+}

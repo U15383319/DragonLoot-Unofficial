@@ -107,7 +107,10 @@ class DragonLootRegistryAndStatsTest {
         assertEquals(67 * 37, tier.getUses());
         assertEquals(12.0F, tier.getSpeed(), 1e-6F);
         assertEquals(5.0F, tier.getAttackDamageBonus(), 1e-6F);
-        assertEquals(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, tier.getIncorrectBlocksForDrops());
+        assertEquals(ModTags.INCORRECT_FOR_DRAGON_TOOL, tier.getIncorrectBlocksForDrops());
+        assertNotEquals(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, tier.getIncorrectBlocksForDrops());
+        assertEquals(DragonLoot.id("incorrect_for_dragon_tool"), ModTags.INCORRECT_FOR_DRAGON_TOOL.location());
+        assertEquals(DragonLoot.id("needs_dragon_tool"), ModTags.NEEDS_DRAGON_TOOL.location());
         assertEquals(20, tier.getEnchantmentValue());
         assertTrue(tier.getRepairIngredient().test(new ItemStack(ModItems.DRAGON_SCALE.get())));
         assertFalse(tier.getRepairIngredient().test(new ItemStack(Items.DIAMOND)));

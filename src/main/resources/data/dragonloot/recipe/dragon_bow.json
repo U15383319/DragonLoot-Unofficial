@@ -1,4 +1,13 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "netherite_ext"
+      }
+    }
+  ],
   "type": "minecraft:smithing_transform",
   "base": {
     "item": "minecraft:bow"

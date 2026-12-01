@@ -1,0 +1,34 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:not",
+            "value": {
+                "type": "neoforge:mod_loaded",
+                "modid": "netherite_ext"
+            }
+        }
+    ],
+    "parent": "minecraft:recipes/root",
+    "rewards": {
+        "recipes": [
+            "dragonloot:dragon_bow",
+            "dragonloot:dragon_crossbow",
+            "dragonloot:dragon_horse_armor",
+            "dragonloot:dragon_shield",
+            "dragonloot:dragon_trident",
+            "dragonloot:upgraded_dragon_chestplate"
+        ]
+    },
+    "criteria": {
+        "dragon_recipes": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": {
+                "items": [
+                    {
+                        "items": "dragonloot:dragon_scale"
+                    }
+                ]
+            }
+        }
+    }
+}

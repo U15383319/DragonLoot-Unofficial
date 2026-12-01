@@ -556,29 +556,42 @@ public final class DragonLootGameTests {
         var recipeManager = level.getRecipeManager();
 
         AdvancementHolder dragonRecipesAdv = advManager.get(DragonLoot.id("dragon_recipes"));
+        AdvancementHolder vanillaRecipesAdv = advManager.get(DragonLoot.id("dragon_recipes_vanilla"));
+        AdvancementHolder compatRecipesAdv = advManager.get(DragonLoot.id("compat/netherite_ext/dragon_recipes"));
         AdvancementHolder templateRecipeAdv = advManager.get(DragonLoot.id("recipes/misc/dragon_upgrade_smithing_template"));
         AdvancementHolder dragonArmorAdv = advManager.get(DragonLoot.id("dragon_armor"));
 
         helper.assertTrue(dragonRecipesAdv != null, "Missing loaded advancement dragonloot:dragon_recipes");
+        helper.assertTrue(vanillaRecipesAdv != null, "Missing loaded advancement dragonloot:dragon_recipes_vanilla");
+        helper.assertTrue(compatRecipesAdv == null,
+                "netherite_ext compat advancement must NOT load when netherite_ext is absent");
+        helper.assertTrue(recipeManager.byKey(DragonLoot.id("compat/netherite_ext/dragon_bow")).isEmpty(),
+                "netherite_ext compat recipes must NOT load when netherite_ext is absent");
         helper.assertTrue(templateRecipeAdv != null, "Missing loaded advancement dragonloot:recipes/misc/dragon_upgrade_smithing_template");
         helper.assertTrue(dragonArmorAdv != null, "Missing loaded advancement dragonloot:dragon_armor");
 
         // Verify all reward recipes exist in the live RecipeManager
-        for (ResourceLocation recipeId : dragonRecipesAdv.value().rewards().recipes()) {
-            helper.assertTrue(recipeManager.byKey(recipeId).isPresent(),
-                    "dragon_recipes reward references missing live recipe: " + recipeId);
+        for (AdvancementHolder holder : List.of(dragonRecipesAdv, vanillaRecipesAdv)) {
+            for (ResourceLocation recipeId : holder.value().rewards().recipes()) {
+                helper.assertTrue(recipeManager.byKey(recipeId).isPresent(),
+                        holder.id() + " reward references missing live recipe: " + recipeId);
+            }
         }
-        helper.assertTrue(dragonRecipesAdv.value().rewards().recipes().size() == 17,
-                "dragon_recipes should unlock all 17 smithing recipes");
+        helper.assertTrue(dragonRecipesAdv.value().rewards().recipes().size() == 11,
+                "dragon_recipes should unlock 11 core smithing recipes");
+        helper.assertTrue(vanillaRecipesAdv.value().rewards().recipes().size() == 6,
+                "dragon_recipes_vanilla should unlock 6 vanilla-fallback smithing recipes");
 
         ServerPlayer player = makeSurvivalServerPlayer(helper);
 
-        // 1. Picking up Dragon Scale unlocks dragon_recipes and all 17 smithing recipes
+        // 1. Picking up Dragon Scale unlocks dragon_recipes + dragon_recipes_vanilla (all 17 smithing recipes)
         ItemStack scale = new ItemStack(ModItems.DRAGON_SCALE.get());
         player.getInventory().add(scale.copy());
         CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), scale);
         helper.assertTrue(player.getAdvancements().getOrStartProgress(dragonRecipesAdv).isDone(),
                 "Obtaining dragon_scale must complete dragonloot:dragon_recipes");
+        helper.assertTrue(player.getAdvancements().getOrStartProgress(vanillaRecipesAdv).isDone(),
+                "Obtaining dragon_scale must complete dragonloot:dragon_recipes_vanilla");
         helper.assertTrue(player.getRecipeBook().contains(DragonLoot.id("dragon_bow")),
                 "Recipe book must unlock dragon_bow");
         helper.assertTrue(player.getRecipeBook().contains(DragonLoot.id("dragon_shield")),
@@ -608,6 +621,28 @@ public final class DragonLootGameTests {
         }
         helper.assertTrue(player.getAdvancements().getOrStartProgress(dragonArmorAdv).isDone(),
                 "Obtaining all 4 dragon armor pieces must complete dragonloot:dragon_armor");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void dragonToolsHarvestTierIsAboveNetherite(GameTestHelper helper) {
+        ItemStack pickaxe = new ItemStack(ModItems.DRAGON_PICKAXE.get());
+        helper.assertTrue(pickaxe.isCorrectToolForDrops(Blocks.OBSIDIAN.defaultBlockState()),
+                "Dragon Pickaxe must be correct tool for obsidian");
+        helper.assertTrue(pickaxe.isCorrectToolForDrops(Blocks.ANCIENT_DEBRIS.defaultBlockState()),
+                "Dragon Pickaxe must be correct tool for ancient debris");
+        helper.assertTrue(pickaxe.isCorrectToolForDrops(ModBlocks.DRAGON_ANVIL.get().defaultBlockState()),
+                "Dragon Pickaxe must be correct tool for dragon anvil");
+
+        // Verify live tag semantics: Dragon tool tier uses dragonloot:incorrect_for_dragon_tool (above netherite)
+        var toolComponent = pickaxe.get(DataComponents.TOOL);
+        helper.assertTrue(toolComponent != null, "Dragon Pickaxe must have TOOL component");
+        boolean deniesDragonIncorrect = toolComponent.rules().stream()
+                .anyMatch(rule -> Boolean.FALSE.equals(rule.correctForDrops().orElse(null))
+                        && rule.blocks().unwrapKey().map(ModTags.INCORRECT_FOR_DRAGON_TOOL::equals).orElse(false));
+        helper.assertTrue(deniesDragonIncorrect,
+                "Dragon Pickaxe TOOL component must use dragonloot:incorrect_for_dragon_tool instead of netherite's tag");
 
         helper.succeed();
     }

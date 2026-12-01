@@ -33,26 +33,77 @@ class DragonLootResourcesAndDataTest {
         Path recipeDir = RESOURCES_ROOT.resolve("data/dragonloot/recipe");
         assertTrue(Files.isDirectory(recipeDir), "Missing recipe directory");
 
-        Set<String> recipeNames = new HashSet<>();
-        try (Stream<Path> files = Files.list(recipeDir)) {
+        Set<String> allRecipeIds = new HashSet<>();
+        Set<String> vanillaConditionalRecipes = Set.of(
+                "dragon_bow",
+                "dragon_crossbow",
+                "dragon_horse_armor",
+                "dragon_shield",
+                "dragon_trident",
+                "upgraded_dragon_chestplate"
+        );
+        Map<String, String> expectedNetheriteExtIngredients = Map.of(
+                "dragon_bow", "netherite_ext:netherite_bow",
+                "dragon_crossbow", "netherite_ext:netherite_crossbow",
+                "dragon_horse_armor", "netherite_ext:netherite_horse_armor",
+                "dragon_shield", "netherite_ext:netherite_shield",
+                "dragon_trident", "netherite_ext:netherite_trident",
+                "upgraded_dragon_chestplate", "netherite_ext:netherite_elytra"
+        );
+
+        try (Stream<Path> files = Files.walk(recipeDir)) {
             List<Path> recipeFiles = files.filter(p -> p.toString().endsWith(".json")).toList();
-            assertEquals(18, recipeFiles.size(), "Expected 18 dragonloot recipes");
+            assertEquals(24, recipeFiles.size(), "Expected 18 base recipes + 6 netherite_ext compat recipes");
 
             for (Path file : recipeFiles) {
-                String name = file.getFileName().toString().replace(".json", "");
-                recipeNames.add("dragonloot:" + name);
+                String rel = recipeDir.relativize(file).toString().replace('\\', '/').replace(".json", "");
+                allRecipeIds.add("dragonloot:" + rel);
 
                 JsonObject json = parseJson(file);
                 String type = json.get("type").getAsString();
-                if ("minecraft:smithing_transform".equals(type)) {
+                if (rel.startsWith("compat/netherite_ext/")) {
+                    String shortName = rel.substring("compat/netherite_ext/".length());
+                    assertTrue(expectedNetheriteExtIngredients.containsKey(shortName),
+                            () -> "Unexpected netherite_ext compat recipe: " + rel);
+                    assertEquals("minecraft:smithing_transform", type);
+                    assertEquals("dragonloot:dragon_upgrade_smithing_template",
+                            json.getAsJsonObject("template").get("item").getAsString());
+                    assertRegisteredItem(json.getAsJsonObject("result").get("id").getAsString(), file);
+
+                    // Verify neoforge:mod_loaded("netherite_ext") condition
+                    JsonArray conditions = json.getAsJsonArray("neoforge:conditions");
+                    assertNotNull(conditions, () -> "Missing neoforge:conditions in " + file);
+                    JsonObject cond = conditions.get(0).getAsJsonObject();
+                    assertEquals("neoforge:mod_loaded", cond.get("type").getAsString());
+                    assertEquals("netherite_ext", cond.get("modid").getAsString());
+
+                    String expectedExtItem = expectedNetheriteExtIngredients.get(shortName);
+                    if ("upgraded_dragon_chestplate".equals(shortName)) {
+                        assertEquals("dragonloot:dragon_chestplate", json.getAsJsonObject("base").get("item").getAsString());
+                        assertEquals(expectedExtItem, json.getAsJsonObject("addition").get("item").getAsString());
+                    } else {
+                        assertEquals(expectedExtItem, json.getAsJsonObject("base").get("item").getAsString());
+                        assertEquals("dragonloot:dragon_scale", json.getAsJsonObject("addition").get("item").getAsString());
+                    }
+                } else if ("minecraft:smithing_transform".equals(type)) {
                     assertEquals("dragonloot:dragon_upgrade_smithing_template",
                             json.getAsJsonObject("template").get("item").getAsString(),
                             () -> "Smithing recipe should use dragon_upgrade_smithing_template: " + file);
                     assertRegisteredItem(json.getAsJsonObject("base").get("item").getAsString(), file);
                     assertRegisteredItem(json.getAsJsonObject("addition").get("item").getAsString(), file);
                     assertRegisteredItem(json.getAsJsonObject("result").get("id").getAsString(), file);
+
+                    if (vanillaConditionalRecipes.contains(rel)) {
+                        JsonArray conditions = json.getAsJsonArray("neoforge:conditions");
+                        assertNotNull(conditions, () -> "Expected not(mod_loaded) condition on fallback recipe " + file);
+                        JsonObject cond = conditions.get(0).getAsJsonObject();
+                        assertEquals("neoforge:not", cond.get("type").getAsString());
+                        JsonObject inner = cond.getAsJsonObject("value");
+                        assertEquals("neoforge:mod_loaded", inner.get("type").getAsString());
+                        assertEquals("netherite_ext", inner.get("modid").getAsString());
+                    }
                 } else if ("minecraft:crafting_shaped".equals(type)) {
-                    assertEquals("dragon_upgrade_smithing_template", name);
+                    assertEquals("dragon_upgrade_smithing_template", rel);
                     JsonObject result = json.getAsJsonObject("result");
                     assertRegisteredItem(result.get("id").getAsString(), file);
                     assertEquals(2, result.get("count").getAsInt());
@@ -65,7 +116,7 @@ class DragonLootResourcesAndDataTest {
             }
         }
 
-        // Verify 100% recipe unlock coverage across advancements
+        // Verify 100% recipe unlock coverage across all advancements (including conditional compat advancements)
         Path advDir = RESOURCES_ROOT.resolve("data/dragonloot/advancement");
         Set<String> unlockedRecipes = new HashSet<>();
         try (Stream<Path> files = Files.walk(advDir)) {
@@ -74,7 +125,7 @@ class DragonLootResourcesAndDataTest {
                 if (json.has("rewards") && json.getAsJsonObject("rewards").has("recipes")) {
                     for (JsonElement element : json.getAsJsonObject("rewards").getAsJsonArray("recipes")) {
                         String id = element.getAsString();
-                        assertTrue(recipeNames.contains(id),
+                        assertTrue(allRecipeIds.contains(id),
                                 () -> "Advancement " + file + " unlocks nonexistent recipe " + id);
                         unlockedRecipes.add(id);
                     }
@@ -82,8 +133,8 @@ class DragonLootResourcesAndDataTest {
             }
         }
 
-        assertEquals(recipeNames, unlockedRecipes,
-                "Every dragonloot recipe must be unlocked by an advancement");
+        assertEquals(allRecipeIds, unlockedRecipes,
+                "Every dragonloot recipe (including netherite_ext compat recipes) must be unlocked by an advancement");
     }
 
     @Test
@@ -155,6 +206,23 @@ class DragonLootResourcesAndDataTest {
             }
         }
         assertTrue(hasDragonAnvil, "dragonloot:dragon_anvil must be in minecraft:anvil block tag");
+
+        // Verify Dragon tool tier block tags rank strictly above Netherite
+        JsonObject dragonIncorrect = parseJson(RESOURCES_ROOT.resolve("data/dragonloot/tags/block/incorrect_for_dragon_tool.json"));
+        assertEquals(0, dragonIncorrect.getAsJsonArray("values").size(),
+                "incorrect_for_dragon_tool must be empty by default so Dragon tools harvest above-netherite blocks");
+        for (String lowerTier : List.of("netherite", "diamond", "iron", "stone", "gold", "wooden")) {
+            JsonObject lowerIncorrect = parseJson(
+                    RESOURCES_ROOT.resolve("data/minecraft/tags/block/incorrect_for_" + lowerTier + "_tool.json"));
+            boolean blocksDragonOnly = false;
+            for (JsonElement el : lowerIncorrect.getAsJsonArray("values")) {
+                if ("#dragonloot:needs_dragon_tool".equals(el.getAsString())) {
+                    blocksDragonOnly = true;
+                }
+            }
+            assertTrue(blocksDragonOnly,
+                    () -> "minecraft:incorrect_for_" + lowerTier + "_tool must include #dragonloot:needs_dragon_tool");
+        }
     }
 
     @Test

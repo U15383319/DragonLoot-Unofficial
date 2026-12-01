@@ -2,7 +2,7 @@ package net.dragonloot.item;
 
 import net.dragonloot.config.DragonLootConfig;
 import net.dragonloot.init.ModItems;
-import net.minecraft.tags.BlockTags;
+import net.dragonloot.init.ModTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.level.block.Block;
@@ -28,7 +28,7 @@ public enum DragonToolMaterial implements Tier {
 
     @Override
     public TagKey<Block> getIncorrectBlocksForDrops() {
-        return BlockTags.INCORRECT_FOR_NETHERITE_TOOL;
+        return ModTags.INCORRECT_FOR_DRAGON_TOOL;
     }
 
     @Override
