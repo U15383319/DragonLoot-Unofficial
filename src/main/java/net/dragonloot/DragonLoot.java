@@ -7,7 +7,6 @@ import net.dragonloot.init.ModItems;
 import net.minecraft.util.Mth;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemCooldowns;
@@ -15,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.AnvilRepairEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -60,13 +59,16 @@ public class DragonLoot {
     }
 
     @SubscribeEvent
-    public void onDragonDrops(LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof EnderDragon dragon) || dragon.level.isClientSide()) {
+    public void onDragonUpdate(LivingEvent.LivingUpdateEvent event) {
+        if (!(event.getEntityLiving() instanceof EnderDragon dragon) || dragon.level.isClientSide()) {
+            return;
+        }
+        if (!dragon.isDeadOrDying() || dragon.dragonDeathTime != 150) {
             return;
         }
 
         int nearbyPlayers = dragon.level.getEntitiesOfClass(
-                net.minecraft.world.entity.player.Player.class,
+                Player.class,
                 new AABB(dragon.blockPosition()).inflate(128.0D),
                 player -> !player.isSpectator()).size();
 
@@ -78,8 +80,7 @@ public class DragonLoot {
         }
 
         for (int i = 0; i < total; i++) {
-            event.getDrops().add(new ItemEntity(dragon.level, dragon.getX(), dragon.getY(), dragon.getZ(),
-                    new ItemStack(ModItems.DRAGON_SCALE.get())));
+            dragon.spawnAtLocation(new ItemStack(ModItems.DRAGON_SCALE.get()));
         }
     }
 

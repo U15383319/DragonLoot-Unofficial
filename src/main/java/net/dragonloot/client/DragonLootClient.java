@@ -10,15 +10,18 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ConfigGuiHandler;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.FOVModifierEvent;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ForgeModelBakery;
 import net.minecraftforge.client.event.TextureStitchEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -44,6 +47,8 @@ public final class DragonLootClient {
                     () -> new ConfigGuiHandler.ConfigGuiFactory(DragonLootConfigScreen::create));
         }
 
+        MinecraftForge.EVENT_BUS.addListener(DragonLootClient::onFovModifier);
+
         event.enqueueWork(() -> {
             ItemProperties.register(ModItems.DRAGON_BOW.get(), new ResourceLocation("pull"),
                     (stack, level, entity, seed) -> entity == null || entity.getUseItem() != stack ? 0.0F
@@ -64,6 +69,22 @@ public final class DragonLootClient {
             ItemProperties.register(ModItems.DRAGON_SHIELD.get(), new ResourceLocation("blocking"),
                     (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
         });
+    }
+
+    private static void onFovModifier(FOVModifierEvent event) {
+        Player player = event.getEntity();
+        if (!player.isUsingItem() || !player.getUseItem().is(ModItems.DRAGON_BOW.get())) {
+            return;
+        }
+
+        float drawProgress = (float) player.getTicksUsingItem() / 20.0F;
+        if (drawProgress > 1.0F) {
+            drawProgress = 1.0F;
+        } else {
+            drawProgress *= drawProgress;
+        }
+
+        event.setNewfov(event.getNewfov() * (1.0F - drawProgress * 0.15F));
     }
 
     @SubscribeEvent
