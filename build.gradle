@@ -46,6 +46,12 @@ neoForge {
         client {
             client()
             gameDirectory = project.file('run/neoforge/client')
+            if (project.hasProperty('verifyClient')) {
+                sourceSet = sourceSets.gametest
+                loadedMods = [mods.dragonloot, mods.dragonloot_gametest]
+                systemProperty 'dragonloot.verifyClient', 'true'
+                programArguments.addAll('--width', '1280', '--height', '720')
+            }
         }
         server {
             server()
@@ -156,4 +162,19 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.matching { it.name == 'runClient' }.configureEach {
+    if (project.hasProperty('verifyClient')) {
+        doFirst {
+            ext.clientVerificationStartedAt = System.currentTimeMillis()
+        }
+        doLast {
+            def log = project.file('run/neoforge/client/logs/latest.log')
+            if (!log.exists() || log.lastModified() < clientVerificationStartedAt ||
+                    !log.getText('UTF-8').contains('PORT_CLIENT_VERIFICATION_PASSED:')) {
+                throw new GradleException('Client verification did not finish successfully; inspect run/neoforge/client/logs/latest.log.')
+            }
+        }
+    }
 }
