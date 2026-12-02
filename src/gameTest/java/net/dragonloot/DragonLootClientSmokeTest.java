@@ -15,9 +15,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.client.gui.screen.MainMenuScreen;
 import net.minecraft.client.gui.screen.inventory.InventoryScreen;
+import net.minecraft.client.entity.player.ClientPlayerEntity;
 import net.minecraft.client.renderer.Atlases;
 import net.minecraft.client.renderer.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.model.IBakedModel;
+import net.minecraft.item.CrossbowItem;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
 import net.minecraft.util.registry.DynamicRegistries;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
@@ -51,6 +55,8 @@ public class DragonLootClientSmokeTest {
     private static int ticks;
     private static int projectileId;
     private static int targetId;
+    private static float idleBowFov;
+    private static float dragonBowAimFov;
 
     @Mod.EventBusSubscriber(modid = DragonLoot.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static class Setup {
@@ -242,13 +248,97 @@ public class DragonLootClientSmokeTest {
                 throw new IllegalStateException("Extended sword attack must damage the target on the server");
             }
             capture(client, "sword-reach");
-            LogManager.getLogger().info("PORT_CLIENT_VERIFICATION_PASSED: models, shield atlas, inventory, smithing, projectile sync and sword reach attack");
+            setPlayerHandsWithArrows(client, new ItemStack(ModItems.DRAGON_BOW.get()), new ItemStack(Items.SHIELD));
+            stage = 13;
+            ticks = 0;
+        } else if (stage == 13 && ticks > 15) {
+            ClientPlayerEntity player = client.player;
+            idleBowFov = player.getFieldOfViewModifier();
+            client.options.keyUse.setDown(true);
+            player.startUsingItem(Hand.MAIN_HAND);
+            client.getSingleplayerServer().execute(() -> {
+                var sp = client.getSingleplayerServer().getPlayerList().getPlayer(player.getUUID());
+                if (sp != null) {
+                    sp.startUsingItem(Hand.MAIN_HAND);
+                }
+            });
+            stage = 14;
+            ticks = 0;
+        } else if (stage == 14 && ticks > 25) {
+            ClientPlayerEntity player = client.player;
+            if (!player.isUsingItem() || player.getUseItem().getItem() != ModItems.DRAGON_BOW.get()) {
+                throw new IllegalStateException("Player must still be drawing Dragon Bow");
+            }
+            dragonBowAimFov = player.getFieldOfViewModifier();
+            float actualRatio = dragonBowAimFov / idleBowFov;
+            if (Math.abs(actualRatio - 0.85F) > 0.02F) {
+                throw new IllegalStateException("Dragon Bow FOV zoom mismatch: idle=" + idleBowFov
+                        + ", aiming=" + dragonBowAimFov + ", ratio=" + actualRatio);
+            }
+            capture(client, "dragon-bow-aiming");
+            client.options.keyUse.setDown(false);
+            player.stopUsingItem();
+            setPlayerHandsWithArrows(client, new ItemStack(Items.BOW), new ItemStack(Items.SHIELD));
+            stage = 15;
+            ticks = 0;
+        } else if (stage == 15 && ticks > 10) {
+            ClientPlayerEntity player = client.player;
+            client.options.keyUse.setDown(true);
+            player.startUsingItem(Hand.MAIN_HAND);
+            client.getSingleplayerServer().execute(() -> {
+                var sp = client.getSingleplayerServer().getPlayerList().getPlayer(player.getUUID());
+                if (sp != null) {
+                    sp.startUsingItem(Hand.MAIN_HAND);
+                }
+            });
+            stage = 16;
+            ticks = 0;
+        } else if (stage == 16 && ticks > 25) {
+            ClientPlayerEntity player = client.player;
+            float vanillaBowAimFov = player.getFieldOfViewModifier();
+            if (Math.abs(dragonBowAimFov - vanillaBowAimFov) > 0.005F) {
+                throw new IllegalStateException("Dragon Bow FOV (" + dragonBowAimFov
+                        + ") must match vanilla Bow FOV (" + vanillaBowAimFov + ")");
+            }
+            client.options.keyUse.setDown(false);
+            player.stopUsingItem();
+
+            ItemStack charged = new ItemStack(ModItems.DRAGON_CROSSBOW.get());
+            CrossbowItem.setCharged(charged, true);
+            ListNBT projectiles = new ListNBT();
+            projectiles.add(new ItemStack(Items.ARROW).save(new CompoundNBT()));
+            charged.getOrCreateTag().put("ChargedProjectiles", projectiles);
+            setPlayerHandsWithArrows(client, charged, new ItemStack(Items.SHIELD));
+            stage = 17;
+            ticks = 0;
+        } else if (stage == 17 && ticks > 15) {
+            capture(client, "dragon-crossbow-charged");
+            LogManager.getLogger().info("PORT_CLIENT_VERIFICATION_PASSED: models, shield atlas, inventory, smithing, projectile sync, sword reach attack, fov-zoom={}, crossbow-first-person",
+                    dragonBowAimFov);
             stage = 8;
             client.execute(client::stop);
         }
         if (ticks > 3600) {
             throw new IllegalStateException("Client port verification timed out at stage " + stage);
         }
+    }
+
+    private static void setPlayerHandsWithArrows(Minecraft client, ItemStack mainHand, ItemStack offHand) {
+        ClientPlayerEntity clientPlayer = client.player;
+        clientPlayer.inventory.selected = 0;
+        clientPlayer.setItemInHand(Hand.MAIN_HAND, mainHand.copy());
+        clientPlayer.setItemInHand(Hand.OFF_HAND, offHand.copy());
+        clientPlayer.inventory.setItem(8, new ItemStack(Items.ARROW, 64));
+        client.getSingleplayerServer().execute(() -> {
+            var sp = client.getSingleplayerServer().getPlayerList().getPlayer(clientPlayer.getUUID());
+            if (sp != null) {
+                sp.inventory.selected = 0;
+                sp.setItemInHand(Hand.MAIN_HAND, mainHand.copy());
+                sp.setItemInHand(Hand.OFF_HAND, offHand.copy());
+                sp.inventory.setItem(8, new ItemStack(Items.ARROW, 64));
+                sp.inventoryMenu.broadcastChanges();
+            }
+        });
     }
 
     private static void verifyModels(Minecraft client) {
