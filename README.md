@@ -11,7 +11,7 @@ Defeat the Ender Dragon for scales and use them to upgrade armor, tools, weapons
 - The dragon sword has a configurable melee reach bonus of 0.5 blocks by default.
 - The dragon axe adds 1 second to the cooldown of shields it disables by default.
 - The dragon trident can use Riptide in water, lava, and modded liquids.
-- This port uses vanilla gear for upgrades that can take Netherite Plus gear in the Fabric original.
+- Supports optional [Netherite Plus](https://modrinth.com/mod/netherite-plus-mod) (`netherite_plus`) upgrades for the dragon bow, crossbow, trident, horse armor, shield, and winged chestplate, falling back to vanilla items when it is not installed.
 
 ## Installation
 

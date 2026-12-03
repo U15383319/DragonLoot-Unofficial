@@ -1,5 +1,6 @@
 package net.dragonloot.test;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -50,6 +51,15 @@ class DragonLootResourcesAndDataTest {
         Path recipeDir = RESOURCES_ROOT.resolve("data/dragonloot/recipes");
         assertTrue(Files.isDirectory(recipeDir), "Missing recipes directory");
 
+        Map<String, String> expectedNetheritePlusIngredients = Map.of(
+                "dragon_bow", "netherite_plus:netherite_bow",
+                "dragon_crossbow", "netherite_plus:netherite_crossbow",
+                "dragon_horse_armor", "netherite_plus:netherite_horse_armor",
+                "dragon_shield", "netherite_plus:netherite_shield",
+                "dragon_trident", "netherite_plus:netherite_trident",
+                "upgraded_dragon_chestplate", "netherite_plus:netherite_elytra"
+        );
+
         Set<String> allRecipeIds = new HashSet<>();
         try (Stream<Path> files = Files.walk(recipeDir)) {
             List<Path> recipeFiles = files.filter(p -> p.toString().endsWith(".json")).collect(Collectors.toList());
@@ -60,10 +70,45 @@ class DragonLootResourcesAndDataTest {
                 allRecipeIds.add("dragonloot:" + rel);
 
                 JsonObject json = parseJson(file);
-                assertEquals("minecraft:smithing", json.get("type").getAsString(), () -> "Unexpected recipe type in " + file);
-                assertNotNull(json.getAsJsonObject("base").get("item"));
-                assertNotNull(json.getAsJsonObject("addition").get("item"));
-                assertEquals("dragonloot:" + rel, json.getAsJsonObject("result").get("item").getAsString());
+                String type = json.get("type").getAsString();
+                if (expectedNetheritePlusIngredients.containsKey(rel)) {
+                    assertEquals("forge:conditional", type, () -> "Expected forge:conditional in " + file);
+                    JsonArray recipes = json.getAsJsonArray("recipes");
+                    assertEquals(2, recipes.size(), () -> "Expected 2 conditional branches in " + file);
+
+                    JsonObject compatBranch = recipes.get(0).getAsJsonObject();
+                    JsonObject compatCond = compatBranch.getAsJsonArray("conditions").get(0).getAsJsonObject();
+                    assertEquals("forge:mod_loaded", compatCond.get("type").getAsString());
+                    assertEquals("netherite_plus", compatCond.get("modid").getAsString());
+
+                    JsonObject compatRecipe = compatBranch.getAsJsonObject("recipe");
+                    assertEquals("minecraft:smithing", compatRecipe.get("type").getAsString());
+                    String expectedCompatItem = expectedNetheritePlusIngredients.get(rel);
+                    if ("upgraded_dragon_chestplate".equals(rel)) {
+                        assertEquals("dragonloot:dragon_chestplate", compatRecipe.getAsJsonObject("base").get("item").getAsString());
+                        assertEquals(expectedCompatItem, compatRecipe.getAsJsonObject("addition").get("item").getAsString());
+                    } else {
+                        assertEquals(expectedCompatItem, compatRecipe.getAsJsonObject("base").get("item").getAsString());
+                        assertEquals("dragonloot:dragon_scale", compatRecipe.getAsJsonObject("addition").get("item").getAsString());
+                    }
+                    assertEquals("dragonloot:" + rel, compatRecipe.getAsJsonObject("result").get("item").getAsString());
+
+                    JsonObject vanillaBranch = recipes.get(1).getAsJsonObject();
+                    JsonObject vanillaCond = vanillaBranch.getAsJsonArray("conditions").get(0).getAsJsonObject();
+                    assertEquals("forge:not", vanillaCond.get("type").getAsString());
+                    JsonObject innerCond = vanillaCond.getAsJsonObject("value");
+                    assertEquals("forge:mod_loaded", innerCond.get("type").getAsString());
+                    assertEquals("netherite_plus", innerCond.get("modid").getAsString());
+
+                    JsonObject vanillaRecipe = vanillaBranch.getAsJsonObject("recipe");
+                    assertEquals("minecraft:smithing", vanillaRecipe.get("type").getAsString());
+                    assertEquals("dragonloot:" + rel, vanillaRecipe.getAsJsonObject("result").get("item").getAsString());
+                } else {
+                    assertEquals("minecraft:smithing", type, () -> "Unexpected recipe type in " + file);
+                    assertNotNull(json.getAsJsonObject("base").get("item"));
+                    assertNotNull(json.getAsJsonObject("addition").get("item"));
+                    assertEquals("dragonloot:" + rel, json.getAsJsonObject("result").get("item").getAsString());
+                }
             }
         }
 

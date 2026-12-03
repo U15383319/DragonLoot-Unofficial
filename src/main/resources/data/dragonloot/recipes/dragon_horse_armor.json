@@ -1,12 +1,48 @@
 {
-  "type": "minecraft:smithing",
-  "base": {
-    "item": "minecraft:diamond_horse_armor"
-  },
-  "addition": {
-    "item": "dragonloot:dragon_scale"
-  },
-  "result": {
-    "item": "dragonloot:dragon_horse_armor"
-  }
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "netherite_plus"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:smithing",
+        "base": {
+          "item": "netherite_plus:netherite_horse_armor"
+        },
+        "addition": {
+          "item": "dragonloot:dragon_scale"
+        },
+        "result": {
+          "item": "dragonloot:dragon_horse_armor"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:not",
+          "value": {
+            "type": "forge:mod_loaded",
+            "modid": "netherite_plus"
+          }
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:smithing",
+        "base": {
+          "item": "minecraft:diamond_horse_armor"
+        },
+        "addition": {
+          "item": "dragonloot:dragon_scale"
+        },
+        "result": {
+          "item": "dragonloot:dragon_horse_armor"
+        }
+      }
+    }
+  ]
 }
