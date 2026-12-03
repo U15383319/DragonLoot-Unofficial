@@ -4,7 +4,6 @@
 
 - Drop Ender Dragon scales at death tick 150 so they appear with the dragon's death animation instead of immediately when fatal damage is dealt.
 - Enforce the `#dragonloot:explosion_resistant` item tag on dropped item entities instead of hardcoding explosion immunity per item class.
-- Hide the offhand item in first person and apply vanilla crossbow first-person rendering while holding a charged dragon crossbow.
 - Unlock all dragon gear smithing recipes in the recipe book upon obtaining a dragon scale.
 - Add optional Netherite Plus (`netherite_plus`) smithing compatibility for dragon bow, crossbow, trident, horse armor, shield, and winged chestplate upgrades.
 - Fix a dedicated-server `NoSuchMethodError` crash in `DragonAnvilMenu` caused by calling client-only `RepairContainer.getCost()`.

@@ -10,9 +10,7 @@
     "ItemEntityMixin",
     "ItemStackMixin"
   ],
-  "client": [
-    "client.FirstPersonRendererMixin"
-  ],
+  "client": [],
   "injectors": {
     "defaultRequire": 1
   }
