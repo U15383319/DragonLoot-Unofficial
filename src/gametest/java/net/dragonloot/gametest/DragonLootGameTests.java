@@ -6,55 +6,68 @@ import net.dragonloot.DragonLoot;
 import net.dragonloot.config.DragonLootConfig;
 import net.dragonloot.entity.DragonTridentEntity;
 import net.dragonloot.init.ModBlocks;
-import net.dragonloot.init.ModEntities;
 import net.dragonloot.init.ModItems;
 import net.dragonloot.init.ModTags;
-import net.dragonloot.item.DragonArmorItem;
+import net.dragonloot.item.DragonArmorMaterial;
 import net.dragonloot.item.DragonTridentItem;
 import net.dragonloot.menu.DragonAnvilMenu;
+import net.dragonloot.mixin.AbstractArrowAccessor;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.item.component.DamageResistant;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantable;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipe;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
@@ -69,32 +82,76 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
-@GameTestHolder(DragonLootGameTestMod.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class DragonLootGameTests {
+    private static final Identifier EMPTY_STRUCTURE = Identifier.fromNamespaceAndPath(DragonLootGameTestMod.MOD_ID, "empty");
+    private static final DeferredRegister<Consumer<GameTestHelper>> TEST_FUNCTIONS =
+            DeferredRegister.create(Registries.TEST_FUNCTION, DragonLootGameTestMod.MOD_ID);
 
-    private static final String EMPTY_TEMPLATE = "empty";
+    private record RegisteredTest(String name, int maxTicks, Consumer<GameTestHelper> function) {
+    }
+
+    private static final List<RegisteredTest> TESTS = List.of(
+            new RegisteredTest("all_smithing_recipes_and_template_duplication", 100, DragonLootGameTests::allSmithingRecipesAndTemplateDuplication),
+            new RegisteredTest("end_city_treasure_loot_table_drops_upgrade_template", 100, DragonLootGameTests::endCityTreasureLootTableDropsUpgradeTemplate),
+            new RegisteredTest("explosion_resistant_tag_protects_tagged_items_only", 100, DragonLootGameTests::explosionResistantTagProtectsTaggedItemsOnly),
+            new RegisteredTest("ender_dragon_drops_scales_at_death_tick_150_only", 40, DragonLootGameTests::enderDragonDropsScalesAtDeathTick150Only),
+            new RegisteredTest("winged_dragon_chestplate_breaks_into_damaged_elytra", 100, DragonLootGameTests::wingedDragonChestplateBreaksIntoDamagedElytra),
+            new RegisteredTest("dragon_anvil_bypasses_too_expensive_and_never_breaks", 100, DragonLootGameTests::dragonAnvilBypassesTooExpensiveAndNeverBreaks),
+            new RegisteredTest("dragon_bow_and_crossbow_boost_arrow_damage", 100, DragonLootGameTests::dragonBowAndCrossbowBoostArrowDamage),
+            new RegisteredTest("dragon_trident_thrown_damage_and_liquid_riptide", 100, DragonLootGameTests::dragonTridentThrownDamageAndLiquidRiptide),
+            new RegisteredTest("dragon_sword_reach_and_mace_safe_fall_distance", 100, DragonLootGameTests::dragonSwordReachAndMaceSafeFallDistance),
+            new RegisteredTest("dragon_shield_reduced_cooldown_and_dragon_axe_extended_cooldown", 100, DragonLootGameTests::dragonShieldReducedCooldownAndDragonAxeExtendedCooldown),
+            new RegisteredTest("dragon_advancements_unlock_recipes_and_grant_armor_challenge", 100, DragonLootGameTests::dragonAdvancementsUnlockRecipesAndGrantArmorChallenge),
+            new RegisteredTest("dragon_tools_harvest_tier_is_above_netherite", 100, DragonLootGameTests::dragonToolsHarvestTierIsAboveNetherite),
+            new RegisteredTest("dragon_item_components_attributes_and_fire_resistance", 100, DragonLootGameTests::dragonItemComponentsAttributesAndFireResistance)
+    );
 
     private DragonLootGameTests() {
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
+    public static void register(IEventBus modBus) {
+        Map<String, ResourceKey<Consumer<GameTestHelper>>> fnKeys = new LinkedHashMap<>();
+        for (RegisteredTest test : TESTS) {
+            Identifier id = Identifier.fromNamespaceAndPath(DragonLootGameTestMod.MOD_ID, test.name());
+            TEST_FUNCTIONS.register(test.name(), () -> test.function());
+            fnKeys.put(test.name(), ResourceKey.create(Registries.TEST_FUNCTION, id));
+        }
+        TEST_FUNCTIONS.register(modBus);
+        modBus.addListener((RegisterGameTestsEvent event) -> {
+            Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(
+                    Identifier.fromNamespaceAndPath(DragonLootGameTestMod.MOD_ID, "default"),
+                    new TestEnvironmentDefinition.AllOf(List.of()));
+            for (RegisteredTest test : TESTS) {
+                Identifier id = Identifier.fromNamespaceAndPath(DragonLootGameTestMod.MOD_ID, test.name());
+                event.registerTest(
+                        id,
+                        new FunctionGameTestInstance(
+                                fnKeys.get(test.name()),
+                                new TestData<>(env, EMPTY_STRUCTURE, test.maxTicks(), 0, true)
+                        ));
+            }
+        });
+    }
+
     public static void allSmithingRecipesAndTemplateDuplication(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        RecipeManager recipes = level.getRecipeManager();
+        RecipeManager recipes = level.recipeAccess();
         Item template = ModItems.DRAGON_UPGRADE_SMITHING_TEMPLATE.get();
         Item scale = ModItems.DRAGON_SCALE.get();
 
@@ -116,7 +173,7 @@ public final class DragonLootGameTests {
                 new SmithingCase(Items.CROSSBOW, scale, ModItems.DRAGON_CROSSBOW.get()),
                 new SmithingCase(Items.TRIDENT, scale, ModItems.DRAGON_TRIDENT.get()),
                 new SmithingCase(Items.SHIELD, scale, ModItems.DRAGON_SHIELD.get()),
-                new SmithingCase(Items.DIAMOND_HORSE_ARMOR, scale, ModItems.DRAGON_HORSE_ARMOR.get())
+                new SmithingCase(Items.NETHERITE_HORSE_ARMOR, scale, ModItems.DRAGON_HORSE_ARMOR.get())
         );
 
         var unbreaking = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.UNBREAKING);
@@ -135,7 +192,7 @@ public final class DragonLootGameTests {
             helper.assertTrue(match.isPresent(),
                     "Missing smithing recipe for " + BuiltInRegistries.ITEM.getKey(testCase.expectedResult()));
 
-            ItemStack result = match.get().value().assemble(input, level.registryAccess());
+            ItemStack result = match.get().value().assemble(input);
             helper.assertTrue(result.is(testCase.expectedResult()),
                     "Expected " + BuiltInRegistries.ITEM.getKey(testCase.expectedResult())
                             + " but got " + BuiltInRegistries.ITEM.getKey(result.getItem()));
@@ -155,14 +212,13 @@ public final class DragonLootGameTests {
         ));
         var dupRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, dupInput, level);
         helper.assertTrue(dupRecipe.isPresent(), "Missing dragon_upgrade_smithing_template duplication recipe");
-        ItemStack dupResult = dupRecipe.get().value().assemble(dupInput, level.registryAccess());
+        ItemStack dupResult = dupRecipe.get().value().assemble(dupInput);
         helper.assertTrue(dupResult.is(template) && dupResult.getCount() == 2,
                 "Template duplication should output 2 templates, got " + dupResult);
 
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
     public static void endCityTreasureLootTableDropsUpgradeTemplate(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         LootTable table = level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.END_CITY_TREASURE);
@@ -191,7 +247,6 @@ public final class DragonLootGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
     public static void explosionResistantTagProtectsTaggedItemsOnly(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Vec3 pos = Vec3.atCenterOf(helper.absolutePos(new BlockPos(2, 1, 2)));
@@ -227,7 +282,7 @@ public final class DragonLootGameTests {
                     "Tagged item should reject explosion damage: " + BuiltInRegistries.ITEM.getKey(item));
 
             ItemEntity entity = new ItemEntity(level, pos.x, pos.y, pos.z, stack);
-            helper.assertFalse(entity.hurt(explosion, 100.0F),
+            helper.assertFalse(entity.hurtServer(level, explosion, 100.0F),
                     "ItemEntity should resist explosion for " + BuiltInRegistries.ITEM.getKey(item));
             helper.assertTrue(entity.isAlive(),
                     "ItemEntity must survive explosion for " + BuiltInRegistries.ITEM.getKey(item));
@@ -235,19 +290,18 @@ public final class DragonLootGameTests {
 
         // Fire-resistant dragon gear resists lava
         ItemEntity scaleEntity = new ItemEntity(level, pos.x, pos.y, pos.z, new ItemStack(ModItems.DRAGON_SCALE.get()));
-        helper.assertFalse(scaleEntity.hurt(lava, 100.0F), "Dragon scale should resist lava damage");
+        helper.assertFalse(scaleEntity.hurtServer(level, lava, 100.0F), "Dragon scale should resist lava damage");
 
         // Non-tagged vanilla item is still vulnerable to explosions
         ItemStack diamondSword = new ItemStack(Items.DIAMOND_SWORD);
         helper.assertFalse(diamondSword.is(ModTags.EXPLOSION_RESISTANT), "Diamond sword must not be explosion resistant");
         helper.assertTrue(diamondSword.canBeHurtBy(explosion), "Diamond sword should be hurt by explosion");
         ItemEntity swordEntity = new ItemEntity(level, pos.x, pos.y, pos.z, diamondSword);
-        helper.assertTrue(swordEntity.hurt(explosion, 100.0F), "Diamond sword ItemEntity should take explosion damage");
+        helper.assertTrue(swordEntity.hurtServer(level, explosion, 100.0F), "Diamond sword ItemEntity should take explosion damage");
 
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_TEMPLATE, timeoutTicks = 40)
     public static void enderDragonDropsScalesAtDeathTick150Only(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Vec3 center = Vec3.atCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
@@ -256,18 +310,16 @@ public final class DragonLootGameTests {
         nearbyPlayer.setPos(center.x, center.y, center.z);
         level.addFreshEntity(nearbyPlayer);
 
-        EnderDragon dragon = EntityType.ENDER_DRAGON.create(level);
+        EnderDragon dragon = EntityType.ENDER_DRAGON.create(level, EntitySpawnReason.COMMAND);
         helper.assertTrue(dragon != null, "Failed to create EnderDragon");
         dragon.setPos(center.x, center.y, center.z);
         level.addFreshEntity(dragon);
 
-        // LivingDropsEvent must NOT prematurely drop scales (prevents mid-air/void drops)
         List<ItemEntity> capturedDrops = new ArrayList<>();
         CommonHooks.onLivingDrops(dragon, level.damageSources().genericKill(), capturedDrops, true);
         helper.assertTrue(capturedDrops.isEmpty(),
                 "LivingDropsEvent must not spawn dragon scales prematurely, got " + capturedDrops.size());
 
-        // Advance dragon death animation right before tick 150 and let real server ticks drive it
         dragon.setHealth(0.0F);
         dragon.dragonDeathTime = 149;
 
@@ -275,11 +327,14 @@ public final class DragonLootGameTests {
         int maxExpected = minExpected + DragonLootConfig.additionalScalesPerPlayer() * 4;
         AABB searchArea = new AABB(center, center).inflate(16.0D);
 
-        helper.runAfterDelay(2, () -> {
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(dragon.dragonDeathTime >= 150,
+                    "Expected EnderDragon to tick past death tick 150, was " + dragon.dragonDeathTime);
             long countAtTick150 = countDragonScales(level, searchArea);
             helper.assertTrue(countAtTick150 >= minExpected && countAtTick150 <= maxExpected,
                     "Expected between " + minExpected + " and " + maxExpected
-                            + " dragon scales at death tick 150, found " + countAtTick150);
+                            + " dragon scales at death tick 150 (dragonDeathTime=" + dragon.dragonDeathTime
+                            + "), found " + countAtTick150);
 
             helper.runAfterDelay(5, () -> {
                 long countLater = countDragonScales(level, searchArea);
@@ -292,11 +347,17 @@ public final class DragonLootGameTests {
         });
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
     public static void wingedDragonChestplateBreaksIntoDamagedElytra(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
 
-        // Case 1: Breaking via ItemStack.hurtAndBreak (ItemStackMixin)
+        // 1. Verify native GLIDER component allows gliding on chest slot
+        ItemStack healthyWinged = new ItemStack(ModItems.UPGRADED_DRAGON_CHESTPLATE.get());
+        helper.assertTrue(LivingEntity.canGlideUsing(healthyWinged, EquipmentSlot.CHEST),
+                "Healthy upgraded_dragon_chestplate must be able to glide");
+        helper.assertFalse(LivingEntity.canGlideUsing(new ItemStack(ModItems.DRAGON_CHESTPLATE.get()), EquipmentSlot.CHEST),
+                "Regular dragon_chestplate must not glide");
+
+        // 2. Breaking via ItemStack.hurtAndBreak (ItemStackMixin) recovers broken elytra
         Player combatPlayer = helper.makeMockPlayer(GameType.SURVIVAL);
         ItemStack winged = new ItemStack(ModItems.UPGRADED_DRAGON_CHESTPLATE.get());
         winged.setDamageValue(winged.getMaxDamage() - 1);
@@ -311,42 +372,25 @@ public final class DragonLootGameTests {
         helper.assertTrue(recovered.getDamageValue() == recovered.getMaxDamage(),
                 "Recovered elytra must be at broken durability (" + recovered.getMaxDamage() + "), got " + recovered.getDamageValue());
 
-        // Case 2: Breaking via elytraFlightTick at flightTicks % 20 == 0
-        Player flightPlayer = helper.makeMockPlayer(GameType.SURVIVAL);
-        ItemStack wingedFlight = new ItemStack(ModItems.UPGRADED_DRAGON_CHESTPLATE.get());
-        wingedFlight.setDamageValue(wingedFlight.getMaxDamage() - 1);
-        flightPlayer.setItemSlot(EquipmentSlot.CHEST, wingedFlight);
-
-        DragonArmorItem armorItem = (DragonArmorItem) ModItems.UPGRADED_DRAGON_CHESTPLATE.get();
-        helper.assertTrue(armorItem.elytraFlightTick(wingedFlight, flightPlayer, 20),
-                "elytraFlightTick must return true for winged chestplate");
-        ItemStack flightRecovered = flightPlayer.getItemBySlot(EquipmentSlot.CHEST);
-        helper.assertTrue(flightRecovered.is(Items.ELYTRA)
-                        && flightRecovered.getDamageValue() == flightRecovered.getMaxDamage(),
-                "elytraFlightTick at low durability must recover broken elytra");
-
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
     public static void dragonAnvilBypassesTooExpensiveAndNeverBreaks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos relPos = new BlockPos(2, 1, 2);
         BlockPos absPos = helper.absolutePos(relPos);
         helper.setBlock(relPos, ModBlocks.DRAGON_ANVIL.get().defaultBlockState().setValue(AnvilBlock.FACING, Direction.NORTH));
 
-        // Verify falling damage preserves the dragon anvil block state
         BlockState placed = level.getBlockState(absPos);
         helper.assertTrue(AnvilBlock.damage(placed) == placed, "AnvilBlock.damage must keep dragon_anvil intact");
 
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         DragonAnvilMenu menu = new DragonAnvilMenu(0, player.getInventory(), ContainerLevelAccess.create(level, absPos));
 
-        // Sword with prior work penalty of 40 + Sharpness V book (vanilla anvil rejects as "Too Expensive")
         ItemStack sword = new ItemStack(ModItems.DRAGON_SWORD.get());
         sword.set(DataComponents.REPAIR_COST, 40);
         var sharpness = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
-        ItemStack book = EnchantedBookItem.createForEnchantment(new EnchantmentInstance(sharpness, 5));
+        ItemStack book = EnchantmentHelper.createBook(new EnchantmentInstance(sharpness, 5));
 
         menu.getSlot(0).set(sword);
         menu.getSlot(1).set(book);
@@ -363,17 +407,9 @@ public final class DragonLootGameTests {
         player.experienceLevel = menu.getCost();
         helper.assertTrue(menu.getSlot(2).mayPickup(player), "Player with exact capped levels must be able to pick up output");
 
-        // Verify AnvilRepairEvent sets breakChance to 0.0F for DragonAnvilMenu
-        player.containerMenu = menu;
-        AnvilRepairEvent repairEvent = new AnvilRepairEvent(player, sword, book, output);
-        NeoForge.EVENT_BUS.post(repairEvent);
-        helper.assertTrue(repairEvent.getBreakChance() == 0.0F,
-                "DragonAnvilMenu repair event must set breakChance to 0.0F, got " + repairEvent.getBreakChance());
-
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
     public static void dragonBowAndCrossbowBoostArrowDamage(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Vec3 center = Vec3.atCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
@@ -394,87 +430,72 @@ public final class DragonLootGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
-    public static void dragonTridentThrownDamageLegacyNbtAndLiquidRiptide(GameTestHelper helper) throws Exception {
-        ServerLevel level = helper.getLevel();
-        Vec3 center = Vec3.atCenterOf(helper.absolutePos(new BlockPos(2, 1, 2)));
+    public static void dragonTridentThrownDamageAndLiquidRiptide(GameTestHelper helper) {
+        try {
+            ServerLevel level = helper.getLevel();
+            Vec3 center = Vec3.atCenterOf(helper.absolutePos(new BlockPos(2, 1, 2)));
 
-        // 1. Thrown damage check (9.0F instead of vanilla 8.0F) on an unarmored target
-        Cow target = helper.spawn(EntityType.COW, new BlockPos(2, 1, 2));
-        float initialHp = target.getHealth();
-        Player thrower = helper.makeMockPlayer(GameType.SURVIVAL);
-        thrower.setPos(center.x, center.y, center.z - 2.0D);
+            Cow target = helper.spawn(EntityType.COW, new BlockPos(2, 1, 2));
+            float initialHp = target.getHealth();
+            Player thrower = helper.makeMockPlayer(GameType.SURVIVAL);
+            thrower.setPos(center.x, center.y, center.z - 2.0D);
 
-        ItemStack tridentStack = new ItemStack(ModItems.DRAGON_TRIDENT.get());
-        DragonTridentEntity trident = new DragonTridentEntity(level, thrower, tridentStack);
-        trident.setPos(center.x, center.y + 1.0D, center.z);
-        level.addFreshEntity(trident);
+            ItemStack tridentStack = new ItemStack(ModItems.DRAGON_TRIDENT.get());
+            DragonTridentEntity trident = new DragonTridentEntity(level, thrower, tridentStack);
+            trident.setPos(center.x, center.y + 1.0D, center.z);
+            level.addFreshEntity(trident);
 
-        Method onHitEntity = DragonTridentEntity.class.getDeclaredMethod("onHitEntity", EntityHitResult.class);
-        onHitEntity.setAccessible(true);
-        onHitEntity.invoke(trident, new EntityHitResult(target));
+            Method onHitEntity = DragonTridentEntity.class.getDeclaredMethod("onHitEntity", EntityHitResult.class);
+            onHitEntity.setAccessible(true);
+            onHitEntity.invoke(trident, new EntityHitResult(target));
 
-        float damageDealt = initialHp - target.getHealth();
-        helper.assertTrue(Math.abs(damageDealt - DragonTridentItem.attackDamage()) < 0.01F,
-                "Expected thrown Dragon Trident to deal " + DragonTridentItem.attackDamage() + " damage, dealt " + damageDealt);
+            float damageDealt = initialHp - target.getHealth();
+            helper.assertTrue(Math.abs(damageDealt - DragonTridentItem.attackDamage()) < 0.01F,
+                    "Expected thrown Dragon Trident to deal " + DragonTridentItem.attackDamage() + " damage, dealt " + damageDealt);
 
-        // 2. Legacy 1.20.1 NBT ("Dragon_Trident") migration check
-        DragonTridentEntity migrated = new DragonTridentEntity(ModEntities.DRAGON_TRIDENT.get(), level);
-        CompoundTag legacySave = new CompoundTag();
-        CompoundTag legacyItem = new CompoundTag();
-        legacyItem.putString("id", "dragonloot:dragon_trident");
-        legacyItem.putByte("Count", (byte) 1);
-        legacySave.put("Dragon_Trident", legacyItem);
-        migrated.readAdditionalSaveData(legacySave);
-        helper.assertTrue(migrated.getWeaponItem().is(ModItems.DRAGON_TRIDENT.get()),
-                "Legacy Dragon_Trident NBT must migrate into 1.21 item component");
+            var riptide = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.RIPTIDE);
+            ItemStack riptideTrident = new ItemStack(ModItems.DRAGON_TRIDENT.get());
+            riptideTrident.enchant(riptide, 3);
 
-        // 3. Riptide usability: fails on dry land, succeeds in water and lava
-        var riptide = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.RIPTIDE);
-        ItemStack riptideTrident = new ItemStack(ModItems.DRAGON_TRIDENT.get());
-        riptideTrident.enchant(riptide, 3);
+            Player swimmer = helper.makeMockPlayer(GameType.SURVIVAL);
+            swimmer.setItemInHand(InteractionHand.MAIN_HAND, riptideTrident);
+            BlockPos fluidPos = new BlockPos(1, 1, 1);
+            Vec3 fluidCenter = Vec3.atBottomCenterOf(helper.absolutePos(fluidPos));
+            swimmer.setPos(fluidCenter.x, fluidCenter.y, fluidCenter.z);
 
-        Player swimmer = helper.makeMockPlayer(GameType.SURVIVAL);
-        swimmer.setItemInHand(InteractionHand.MAIN_HAND, riptideTrident);
-        BlockPos fluidPos = new BlockPos(1, 1, 1);
-        Vec3 fluidCenter = Vec3.atBottomCenterOf(helper.absolutePos(fluidPos));
-        swimmer.setPos(fluidCenter.x, fluidCenter.y, fluidCenter.z);
+            helper.setBlock(fluidPos, Blocks.AIR);
+            swimmer.baseTick();
+            InteractionResult dryResult = riptideTrident.use(level, swimmer, InteractionHand.MAIN_HAND);
+            helper.assertTrue(dryResult == InteractionResult.FAIL,
+                    "Riptide Dragon Trident must fail on dry land, got " + dryResult);
 
-        // Dry air -> FAIL
-        helper.setBlock(fluidPos, Blocks.AIR);
-        swimmer.baseTick();
-        InteractionResult dryResult = riptideTrident.use(level, swimmer, InteractionHand.MAIN_HAND).getResult();
-        helper.assertTrue(dryResult == InteractionResult.FAIL,
-                "Riptide Dragon Trident must fail on dry land, got " + dryResult);
+            helper.setBlock(fluidPos, Blocks.WATER);
+            swimmer.baseTick();
+            InteractionResult waterResult = riptideTrident.use(level, swimmer, InteractionHand.MAIN_HAND);
+            swimmer.stopUsingItem();
+            helper.assertTrue(waterResult == InteractionResult.CONSUME,
+                    "Riptide Dragon Trident must succeed in water, got " + waterResult);
 
-        // Water -> CONSUME
-        helper.setBlock(fluidPos, Blocks.WATER);
-        swimmer.baseTick();
-        InteractionResult waterResult = riptideTrident.use(level, swimmer, InteractionHand.MAIN_HAND).getResult();
-        swimmer.stopUsingItem();
-        helper.assertTrue(waterResult == InteractionResult.CONSUME,
-                "Riptide Dragon Trident must succeed in water, got " + waterResult);
+            helper.setBlock(fluidPos, Blocks.LAVA);
+            swimmer.baseTick();
+            InteractionResult lavaResult = riptideTrident.use(level, swimmer, InteractionHand.MAIN_HAND);
+            swimmer.stopUsingItem();
+            helper.assertTrue(lavaResult == InteractionResult.CONSUME,
+                    "Riptide Dragon Trident must succeed in lava, got " + lavaResult);
 
-        // Lava -> CONSUME
-        helper.setBlock(fluidPos, Blocks.LAVA);
-        swimmer.baseTick();
-        InteractionResult lavaResult = riptideTrident.use(level, swimmer, InteractionHand.MAIN_HAND).getResult();
-        swimmer.stopUsingItem();
-        helper.assertTrue(lavaResult == InteractionResult.CONSUME,
-                "Riptide Dragon Trident must succeed in lava, got " + lavaResult);
-
-        trident.discard();
-        helper.succeed();
+            trident.discard();
+            helper.succeed();
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
     public static void dragonSwordReachAndMaceSafeFallDistance(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = makeSurvivalServerPlayer(helper);
         double baseReach = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
         double baseSafeFall = player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
 
-        // Equip Dragon Sword and run real LivingEntity equipment tracking via doTick()
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.DRAGON_SWORD.get()));
         player.doTick();
         double swordReach = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
@@ -482,7 +503,6 @@ public final class DragonLootGameTests {
                 "Dragon Sword must add " + DragonLootConfig.dragonSwordEntityReachBonus()
                         + " entity reach (base=" + baseReach + ", withSword=" + swordReach + ")");
 
-        // Swap to Dragon Mace and run real LivingEntity equipment tracking via doTick()
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.DRAGON_MACE.get()));
         player.doTick();
         double maceSafeFall = player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
@@ -490,82 +510,78 @@ public final class DragonLootGameTests {
                 "Dragon Mace must add " + DragonLootConfig.dragonMaceSafeFallDistanceBonus()
                         + " safe fall distance (base=" + baseSafeFall + ", withMace=" + maceSafeFall + ")");
 
-        // Verify a 5.5-block fall takes 0 damage while holding Dragon Mace, and Smash Attack still triggers at > 1.5 blocks
         float hpBefore = player.getHealth();
-        player.causeFallDamage(5.5F, 1.0F, level.damageSources().fall());
+        player.causeFallDamage(5.5D, 1.0F, level.damageSources().fall());
         helper.assertTrue(player.getHealth() == hpBefore,
                 "Holding Dragon Mace must negate fall damage for a 5.5-block fall");
 
-        player.fallDistance = 2.0F;
+        player.fallDistance = 2.0D;
         helper.assertTrue(MaceItem.canSmashAttack(player),
                 "Safe fall distance bonus must not prevent Mace smash attacks at fallDistance > 1.5");
 
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
-    public static void dragonShieldReducedCooldownAndDragonAxeExtendedCooldown(GameTestHelper helper) throws Exception {
-        Method blockUsingShield = Player.class.getDeclaredMethod("blockUsingShield", LivingEntity.class);
-        blockUsingShield.setAccessible(true);
+    public static void dragonShieldReducedCooldownAndDragonAxeExtendedCooldown(GameTestHelper helper) {
+        try {
+            ServerLevel level = helper.getLevel();
+            Method blockUsingItem = Player.class.getDeclaredMethod("blockUsingItem", ServerLevel.class, LivingEntity.class);
+            blockUsingItem.setAccessible(true);
 
-        Husk axeAttacker = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 1));
-        axeAttacker.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.DRAGON_AXE.get()));
-        helper.assertTrue(axeAttacker.canDisableShield(), "Attacker holding Dragon Axe must be able to disable shields");
+            Husk axeAttacker = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 1));
+            axeAttacker.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.DRAGON_AXE.get()));
+            helper.assertTrue(axeAttacker.getSecondsToDisableBlocking() >= 5.0F,
+                    "Attacker holding Dragon Axe must be able to disable shields");
 
-        // 1. Dragon Axe disabling a vanilla Shield extends cooldown from 100 -> 120 ticks (+20 bonus)
-        Player vanillaShieldDefender = helper.makeMockPlayer(GameType.SURVIVAL);
-        vanillaShieldDefender.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));
-        vanillaShieldDefender.startUsingItem(InteractionHand.MAIN_HAND);
-        blockUsingShield.invoke(vanillaShieldDefender, axeAttacker);
+            // 1. Dragon Axe disabling a vanilla Shield extends cooldown from 100 -> 120 ticks (+20 bonus)
+            Player vanillaShieldDefender = makeBlockingPlayer(helper, Items.SHIELD);
+            blockUsingItem.invoke(vanillaShieldDefender, level, axeAttacker);
 
-        int vanillaShieldCooldown = remainingCooldown(vanillaShieldDefender, Items.SHIELD);
-        int expectedVanillaCooldown = 100 + DragonLootConfig.dragonAxeShieldDisableBonusTicks();
-        helper.assertTrue(vanillaShieldCooldown == expectedVanillaCooldown,
-                "Dragon Axe should disable vanilla shield for " + expectedVanillaCooldown + " ticks, got " + vanillaShieldCooldown);
+            int vanillaShieldCooldown = remainingCooldown(vanillaShieldDefender, Items.SHIELD);
+            int expectedVanillaCooldown = 100 + DragonLootConfig.dragonAxeShieldDisableBonusTicks();
+            helper.assertTrue(vanillaShieldCooldown == expectedVanillaCooldown,
+                    "Dragon Axe should disable vanilla shield for " + expectedVanillaCooldown + " ticks, got " + vanillaShieldCooldown);
 
-        // 2. Vanilla Axe disabling Dragon Shield -> PlayerTickEvent.Post scales 100 -> 40 ticks (and does not re-scale!)
-        Husk diamondAxeAttacker = helper.spawn(EntityType.HUSK, new BlockPos(3, 1, 1));
-        diamondAxeAttacker.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_AXE));
+            // 2. Vanilla Axe disabling Dragon Shield -> PlayerTickEvent.Post scales 100 -> 40 ticks (and does not re-scale!)
+            Husk diamondAxeAttacker = helper.spawn(EntityType.HUSK, new BlockPos(3, 1, 1));
+            diamondAxeAttacker.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_AXE));
 
-        Player dragonShieldDefender = helper.makeMockPlayer(GameType.SURVIVAL);
-        dragonShieldDefender.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DRAGON_SHIELD.get()));
-        dragonShieldDefender.startUsingItem(InteractionHand.MAIN_HAND);
-        blockUsingShield.invoke(dragonShieldDefender, diamondAxeAttacker);
+            Player dragonShieldDefender = makeBlockingPlayer(helper, ModItems.DRAGON_SHIELD.get());
+            blockUsingItem.invoke(dragonShieldDefender, level, diamondAxeAttacker);
 
-        helper.assertTrue(remainingCooldown(dragonShieldDefender, ModItems.DRAGON_SHIELD.get()) == 100,
-                "Initial vanilla axe disable on Dragon Shield should be 100 ticks");
+            helper.assertTrue(remainingCooldown(dragonShieldDefender, ModItems.DRAGON_SHIELD.get()) == 100,
+                    "Initial vanilla axe disable on Dragon Shield should be 100 ticks");
 
-        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(dragonShieldDefender));
-        int adjustedCooldown = remainingCooldown(dragonShieldDefender, ModItems.DRAGON_SHIELD.get());
-        helper.assertTrue(adjustedCooldown == 40,
-                "Dragon Shield disable cooldown must be scaled to 40 ticks (40% of 100), got " + adjustedCooldown);
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(dragonShieldDefender));
+            int adjustedCooldown = remainingCooldown(dragonShieldDefender, ModItems.DRAGON_SHIELD.get());
+            helper.assertTrue(adjustedCooldown == 40,
+                    "Dragon Shield disable cooldown must be scaled to 40 ticks (40% of 100), got " + adjustedCooldown);
 
-        // Second post-tick must NOT shrink the already-adjusted cooldown again
-        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(dragonShieldDefender));
-        helper.assertTrue(remainingCooldown(dragonShieldDefender, ModItems.DRAGON_SHIELD.get()) == 40,
-                "Dragon Shield cooldown must not be shrunk more than once per disable");
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(dragonShieldDefender));
+            helper.assertTrue(remainingCooldown(dragonShieldDefender, ModItems.DRAGON_SHIELD.get()) == 40,
+                    "Dragon Shield cooldown must not be shrunk more than once per disable");
 
-        // 3. Combined: Dragon Axe vs Dragon Shield -> 120 ticks extended, then scaled by 0.4 -> 48 ticks
-        Player combinedDefender = helper.makeMockPlayer(GameType.SURVIVAL);
-        combinedDefender.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DRAGON_SHIELD.get()));
-        combinedDefender.startUsingItem(InteractionHand.MAIN_HAND);
-        blockUsingShield.invoke(combinedDefender, axeAttacker);
+            // 3. Combined: Dragon Axe vs Dragon Shield -> 120 ticks extended, then scaled by 0.4 -> 48 ticks
+            Player combinedDefender = makeBlockingPlayer(helper, ModItems.DRAGON_SHIELD.get());
+            blockUsingItem.invoke(combinedDefender, level, axeAttacker);
 
-        helper.assertTrue(remainingCooldown(combinedDefender, ModItems.DRAGON_SHIELD.get()) == 120,
-                "Dragon Axe should initially disable Dragon Shield for 120 ticks");
-        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(combinedDefender));
-        int combinedCooldown = remainingCooldown(combinedDefender, ModItems.DRAGON_SHIELD.get());
-        helper.assertTrue(combinedCooldown == 48,
-                "Dragon Axe vs Dragon Shield final cooldown should be 48 ticks (40% of 120), got " + combinedCooldown);
+            helper.assertTrue(remainingCooldown(combinedDefender, ModItems.DRAGON_SHIELD.get()) == 120,
+                    "Dragon Axe should initially disable Dragon Shield for 120 ticks");
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(combinedDefender));
+            int combinedCooldown = remainingCooldown(combinedDefender, ModItems.DRAGON_SHIELD.get());
+            helper.assertTrue(combinedCooldown == 48,
+                    "Dragon Axe vs Dragon Shield final cooldown should be 48 ticks (40% of 120), got " + combinedCooldown);
 
-        helper.succeed();
+            helper.succeed();
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
     public static void dragonAdvancementsUnlockRecipesAndGrantArmorChallenge(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var advManager = level.getServer().getAdvancements();
-        var recipeManager = level.getRecipeManager();
+        var recipeManager = level.recipeAccess();
 
         AdvancementHolder dragonRecipesAdv = advManager.get(DragonLoot.id("dragon_recipes"));
         AdvancementHolder vanillaRecipesAdv = advManager.get(DragonLoot.id("dragon_recipes_vanilla"));
@@ -577,26 +593,24 @@ public final class DragonLootGameTests {
         helper.assertTrue(vanillaRecipesAdv != null, "Missing loaded advancement dragonloot:dragon_recipes_vanilla");
         helper.assertTrue(compatRecipesAdv == null,
                 "netherite_ext compat advancement must NOT load when netherite_ext is absent");
-        helper.assertTrue(recipeManager.byKey(DragonLoot.id("compat/netherite_ext/dragon_bow")).isEmpty(),
+        helper.assertTrue(recipeManager.byKey(recipeKey("compat/netherite_ext/dragon_bow")).isEmpty(),
                 "netherite_ext compat recipes must NOT load when netherite_ext is absent");
         helper.assertTrue(templateRecipeAdv != null, "Missing loaded advancement dragonloot:recipes/misc/dragon_upgrade_smithing_template");
         helper.assertTrue(dragonArmorAdv != null, "Missing loaded advancement dragonloot:dragon_armor");
 
-        // Verify all reward recipes exist in the live RecipeManager
         for (AdvancementHolder holder : List.of(dragonRecipesAdv, vanillaRecipesAdv)) {
-            for (ResourceLocation recipeId : holder.value().rewards().recipes()) {
-                helper.assertTrue(recipeManager.byKey(recipeId).isPresent(),
-                        holder.id() + " reward references missing live recipe: " + recipeId);
+            for (ResourceKey<Recipe<?>> key : holder.value().rewards().recipes()) {
+                helper.assertTrue(recipeManager.byKey(key).isPresent(),
+                        holder.id() + " reward references missing live recipe: " + key.identifier());
             }
         }
-        helper.assertTrue(dragonRecipesAdv.value().rewards().recipes().size() == 11,
-                "dragon_recipes should unlock 11 core smithing recipes");
-        helper.assertTrue(vanillaRecipesAdv.value().rewards().recipes().size() == 6,
-                "dragon_recipes_vanilla should unlock 6 vanilla-fallback smithing recipes");
+        helper.assertTrue(dragonRecipesAdv.value().rewards().recipes().size() == 12,
+                "dragon_recipes should unlock 12 core smithing recipes");
+        helper.assertTrue(vanillaRecipesAdv.value().rewards().recipes().size() == 5,
+                "dragon_recipes_vanilla should unlock 5 vanilla-fallback smithing recipes");
 
         ServerPlayer player = makeSurvivalServerPlayer(helper);
 
-        // 1. Picking up Dragon Scale unlocks dragon_recipes + dragon_recipes_vanilla (all 17 smithing recipes)
         ItemStack scale = new ItemStack(ModItems.DRAGON_SCALE.get());
         player.getInventory().add(scale.copy());
         CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), scale);
@@ -604,23 +618,21 @@ public final class DragonLootGameTests {
                 "Obtaining dragon_scale must complete dragonloot:dragon_recipes");
         helper.assertTrue(player.getAdvancements().getOrStartProgress(vanillaRecipesAdv).isDone(),
                 "Obtaining dragon_scale must complete dragonloot:dragon_recipes_vanilla");
-        helper.assertTrue(player.getRecipeBook().contains(DragonLoot.id("dragon_bow")),
+        helper.assertTrue(player.getRecipeBook().contains(recipeKey("dragon_bow")),
                 "Recipe book must unlock dragon_bow");
-        helper.assertTrue(player.getRecipeBook().contains(DragonLoot.id("dragon_shield")),
+        helper.assertTrue(player.getRecipeBook().contains(recipeKey("dragon_shield")),
                 "Recipe book must unlock dragon_shield");
-        helper.assertTrue(player.getRecipeBook().contains(DragonLoot.id("upgraded_dragon_chestplate")),
+        helper.assertTrue(player.getRecipeBook().contains(recipeKey("upgraded_dragon_chestplate")),
                 "Recipe book must unlock upgraded_dragon_chestplate");
 
-        // 2. Picking up upgrade template unlocks duplication recipe
         ItemStack template = new ItemStack(ModItems.DRAGON_UPGRADE_SMITHING_TEMPLATE.get());
         player.getInventory().add(template.copy());
         CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), template);
         helper.assertTrue(player.getAdvancements().getOrStartProgress(templateRecipeAdv).isDone(),
                 "Obtaining upgrade template must complete template recipe advancement");
-        helper.assertTrue(player.getRecipeBook().contains(DragonLoot.id("dragon_upgrade_smithing_template")),
+        helper.assertTrue(player.getRecipeBook().contains(recipeKey("dragon_upgrade_smithing_template")),
                 "Recipe book must unlock dragon_upgrade_smithing_template duplication");
 
-        // 3. Obtaining full suit of dragon armor completes dragon_armor challenge
         for (Item piece : List.of(
                 ModItems.DRAGON_HELMET.get(),
                 ModItems.DRAGON_CHESTPLATE.get(),
@@ -637,7 +649,6 @@ public final class DragonLootGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_TEMPLATE)
     public static void dragonToolsHarvestTierIsAboveNetherite(GameTestHelper helper) {
         ItemStack pickaxe = new ItemStack(ModItems.DRAGON_PICKAXE.get());
         helper.assertTrue(pickaxe.isCorrectToolForDrops(Blocks.OBSIDIAN.defaultBlockState()),
@@ -647,7 +658,6 @@ public final class DragonLootGameTests {
         helper.assertTrue(pickaxe.isCorrectToolForDrops(ModBlocks.DRAGON_ANVIL.get().defaultBlockState()),
                 "Dragon Pickaxe must be correct tool for dragon anvil");
 
-        // Verify live tag semantics: Dragon tool tier uses dragonloot:incorrect_for_dragon_tool (above netherite)
         var toolComponent = pickaxe.get(DataComponents.TOOL);
         helper.assertTrue(toolComponent != null, "Dragon Pickaxe must have TOOL component");
         boolean deniesDragonIncorrect = toolComponent.rules().stream()
@@ -657,6 +667,99 @@ public final class DragonLootGameTests {
                 "Dragon Pickaxe TOOL component must use dragonloot:incorrect_for_dragon_tool instead of netherite's tag");
 
         helper.succeed();
+    }
+
+    public static void dragonItemComponentsAttributesAndFireResistance(GameTestHelper helper) {
+        int expectedToolDurability = 67 * 37;
+
+        helper.assertTrue(new ItemStack(ModItems.DRAGON_HELMET.get()).getMaxDamage() == 26 * 37, "Helmet durability mismatch");
+        helper.assertTrue(new ItemStack(ModItems.DRAGON_CHESTPLATE.get()).getMaxDamage() == 35 * 37, "Chestplate durability mismatch");
+        helper.assertTrue(new ItemStack(ModItems.DRAGON_LEGGINGS.get()).getMaxDamage() == 32 * 37, "Leggings durability mismatch");
+        helper.assertTrue(new ItemStack(ModItems.DRAGON_BOOTS.get()).getMaxDamage() == 28 * 37, "Boots durability mismatch");
+        helper.assertTrue(new ItemStack(ModItems.UPGRADED_DRAGON_CHESTPLATE.get()).getMaxDamage() == 35 * 37, "Winged chestplate durability mismatch");
+        helper.assertFalse(new ItemStack(ModItems.DRAGON_CHESTPLATE.get()).has(DataComponents.GLIDER), "Regular chestplate must not have GLIDER");
+        helper.assertTrue(new ItemStack(ModItems.UPGRADED_DRAGON_CHESTPLATE.get()).has(DataComponents.GLIDER), "Winged chestplate must have GLIDER");
+
+        ItemStack sword = new ItemStack(ModItems.DRAGON_SWORD.get());
+        helper.assertTrue(sword.getMaxDamage() == expectedToolDurability, "Sword durability mismatch");
+        helper.assertTrue(Math.abs(sumAttribute(sword, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND) - 8.0D) < 1e-6D, "Sword damage mismatch");
+        helper.assertTrue(Math.abs(sumAttribute(sword, Attributes.ATTACK_SPEED, EquipmentSlotGroup.MAINHAND) - (-2.4D)) < 1e-6D, "Sword speed mismatch");
+        helper.assertTrue(Math.abs(sumAttribute(sword, Attributes.ENTITY_INTERACTION_RANGE, EquipmentSlotGroup.MAINHAND) - 0.5D) < 1e-6D, "Sword reach mismatch");
+
+        ItemStack axe = new ItemStack(ModItems.DRAGON_AXE.get());
+        helper.assertTrue(Math.abs(sumAttribute(axe, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND) - 10.0D) < 1e-6D, "Axe damage mismatch");
+        ItemStack pickaxe = new ItemStack(ModItems.DRAGON_PICKAXE.get());
+        helper.assertTrue(Math.abs(sumAttribute(pickaxe, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND) - 6.0D) < 1e-6D, "Pickaxe damage mismatch");
+        ItemStack shovel = new ItemStack(ModItems.DRAGON_SHOVEL.get());
+        helper.assertTrue(Math.abs(sumAttribute(shovel, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND) - 6.5D) < 1e-6D, "Shovel damage mismatch");
+        ItemStack hoe = new ItemStack(ModItems.DRAGON_HOE.get());
+        helper.assertTrue(Math.abs(sumAttribute(hoe, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND) - 1.0D) < 1e-6D, "Hoe damage mismatch");
+
+        ItemStack mace = new ItemStack(ModItems.DRAGON_MACE.get());
+        helper.assertTrue(mace.getMaxDamage() == expectedToolDurability, "Mace durability mismatch");
+        helper.assertTrue(Math.abs(sumAttribute(mace, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND) - 6.0D) < 1e-6D, "Mace damage mismatch");
+        helper.assertTrue(Math.abs(sumAttribute(mace, Attributes.SAFE_FALL_DISTANCE, EquipmentSlotGroup.MAINHAND) - 3.0D) < 1e-6D, "Mace safe fall mismatch");
+        Enchantable maceEnchantable = mace.get(DataComponents.ENCHANTABLE);
+        helper.assertTrue(maceEnchantable != null && maceEnchantable.value() == 20, "Mace enchantability must be 20");
+        helper.assertTrue(mace.isValidRepairItem(new ItemStack(ModItems.DRAGON_SCALE.get())), "Mace must be repaired by dragon scale");
+        helper.assertFalse(mace.isValidRepairItem(new ItemStack(Items.BREEZE_ROD)), "Mace must not be repaired by breeze rod");
+
+        ItemStack trident = new ItemStack(ModItems.DRAGON_TRIDENT.get());
+        helper.assertTrue(trident.getMaxDamage() == expectedToolDurability, "Trident durability mismatch");
+        helper.assertTrue(Math.abs(sumAttribute(trident, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND) - 9.0D) < 1e-6D, "Trident damage mismatch");
+
+        ItemStack shield = new ItemStack(ModItems.DRAGON_SHIELD.get());
+        helper.assertTrue(shield.getMaxDamage() == expectedToolDurability, "Shield durability mismatch");
+        helper.assertTrue(shield.has(DataComponents.BLOCKS_ATTACKS), "Shield must have BLOCKS_ATTACKS component");
+
+        ItemStack horseArmor = new ItemStack(ModItems.DRAGON_HORSE_ARMOR.get());
+        helper.assertTrue(horseArmor.getMaxStackSize() == 1, "Horse armor max stack size must be 1");
+        helper.assertTrue(Math.abs(sumAttribute(horseArmor, Attributes.ARMOR, EquipmentSlotGroup.BODY) - DragonArmorMaterial.HORSE_ARMOR_DEFENSE) < 1e-6D,
+                "Horse armor defense attribute mismatch");
+
+        for (Item item : List.of(
+                ModItems.DRAGON_SCALE.get(), ModItems.DRAGON_HORSE_ARMOR.get(),
+                ModItems.DRAGON_HELMET.get(), ModItems.DRAGON_CHESTPLATE.get(),
+                ModItems.DRAGON_LEGGINGS.get(), ModItems.DRAGON_BOOTS.get(),
+                ModItems.UPGRADED_DRAGON_CHESTPLATE.get(),
+                ModItems.DRAGON_PICKAXE.get(), ModItems.DRAGON_AXE.get(),
+                ModItems.DRAGON_SHOVEL.get(), ModItems.DRAGON_HOE.get(),
+                ModItems.DRAGON_SWORD.get(), ModItems.DRAGON_MACE.get(),
+                ModItems.DRAGON_BOW.get(), ModItems.DRAGON_CROSSBOW.get(),
+                ModItems.DRAGON_TRIDENT.get(), ModItems.DRAGON_SHIELD.get()
+        )) {
+            DamageResistant resistant = new ItemStack(item).get(DataComponents.DAMAGE_RESISTANT);
+            helper.assertTrue(resistant != null && DamageTypeTags.IS_FIRE.equals(resistant.types().unwrapKey().orElse(null)),
+                    "Expected IS_FIRE DAMAGE_RESISTANT on " + BuiltInRegistries.ITEM.getKey(item));
+        }
+
+        helper.succeed();
+    }
+
+    private static double sumAttribute(ItemStack stack, Holder<Attribute> attribute, EquipmentSlotGroup slot) {
+        ItemAttributeModifiers modifiers = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        return modifiers.modifiers().stream()
+                .filter(entry -> entry.attribute().equals(attribute) && entry.slot() == slot)
+                .map(ItemAttributeModifiers.Entry::modifier)
+                .mapToDouble(AttributeModifier::amount)
+                .sum();
+    }
+
+    private static ResourceKey<Recipe<?>> recipeKey(String path) {
+        return ResourceKey.create(Registries.RECIPE, DragonLoot.id(path));
+    }
+
+    private static Player makeBlockingPlayer(GameTestHelper helper, Item shieldItem) {
+        Player defender = helper.makeMockPlayer(GameType.SURVIVAL);
+        defender.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(shieldItem));
+        defender.startUsingItem(InteractionHand.MAIN_HAND);
+        // Advance past BlocksAttacks 0.25s (5 tick) block delay so getItemBlockingWith() is active.
+        for (int i = 0; i < 6; i++) {
+            defender.tick();
+        }
+        helper.assertTrue(defender.getItemBlockingWith() != null && defender.getItemBlockingWith().is(shieldItem),
+                "Defender must be actively blocking with " + BuiltInRegistries.ITEM.getKey(shieldItem));
+        return defender;
     }
 
     private static ServerPlayer makeSurvivalServerPlayer(GameTestHelper helper) {
@@ -691,7 +794,7 @@ public final class DragonLootGameTests {
         List<AbstractArrow> arrows = level.getEntitiesOfClass(AbstractArrow.class, searchBox);
         helper.assertTrue(arrows.size() == 1,
                 "Expected 1 arrow from " + BuiltInRegistries.ITEM.getKey(bowItem) + ", found " + arrows.size());
-        double damage = arrows.getFirst().getBaseDamage();
+        double damage = ((AbstractArrowAccessor) arrows.getFirst()).dragonloot$getBaseDamage();
         clearArrows(level, searchBox);
         return damage;
     }
@@ -702,14 +805,14 @@ public final class DragonLootGameTests {
         Player shooter = helper.makeMockPlayer(GameType.SURVIVAL);
         shooter.setPos(pos.x, pos.y, pos.z);
         ItemStack crossbow = new ItemStack(crossbowItem);
-        crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+        crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStackTemplate(Items.ARROW)));
         shooter.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
 
         crossbow.use(level, shooter, InteractionHand.MAIN_HAND);
         List<AbstractArrow> arrows = level.getEntitiesOfClass(AbstractArrow.class, searchBox);
         helper.assertTrue(arrows.size() == 1,
                 "Expected 1 arrow from " + BuiltInRegistries.ITEM.getKey(crossbowItem) + ", found " + arrows.size());
-        double damage = arrows.getFirst().getBaseDamage();
+        double damage = ((AbstractArrowAccessor) arrows.getFirst()).dragonloot$getBaseDamage();
         clearArrows(level, searchBox);
         return damage;
     }
@@ -722,7 +825,7 @@ public final class DragonLootGameTests {
 
     private static int remainingCooldown(Player player, Item item) {
         ItemCooldowns cooldowns = player.getCooldowns();
-        var instance = cooldowns.cooldowns.get(item);
-        return instance == null ? 0 : instance.endTime - cooldowns.tickCount;
+        var instance = cooldowns.cooldowns.get(BuiltInRegistries.ITEM.getKey(item));
+        return instance == null ? 0 : instance.endTime() - cooldowns.tickCount;
     }
 }

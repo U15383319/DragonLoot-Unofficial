@@ -1,0 +1,20 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "dragonloot:dragon"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "dragonloot:dragon"
+      }
+    ],
+    "wings": [
+      {
+        "texture": "dragonloot:dragon",
+        "use_player_texture": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "dragonloot:item/dragon_upgrade_smithing_template"
+  }
+}

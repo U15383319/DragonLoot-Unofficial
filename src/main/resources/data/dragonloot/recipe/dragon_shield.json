@@ -9,16 +9,10 @@
     }
   ],
   "type": "minecraft:smithing_transform",
-  "base": {
-    "item": "minecraft:shield"
-  },
-  "addition": {
-    "item": "dragonloot:dragon_scale"
-  },
+  "base": "minecraft:shield",
+  "addition": "dragonloot:dragon_scale",
   "result": {
     "id": "dragonloot:dragon_shield"
   },
-  "template": {
-    "item": "dragonloot:dragon_upgrade_smithing_template"
-  }
+  "template": "dragonloot:dragon_upgrade_smithing_template"
 }

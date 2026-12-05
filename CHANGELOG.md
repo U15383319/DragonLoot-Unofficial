@@ -2,7 +2,7 @@
 
 ## 1.0.0
 
-First release of DragonLoot Onyx for Minecraft 1.21.1 and NeoForge 21.1.
+First release of DragonLoot Onyx for Minecraft 26.1.2 and NeoForge 26.1.2.
 
 - Collect dragon scales from the Ender Dragon to upgrade armor, tools, weapons, horse armor, and anvils.
 - Find the Dragon Upgrade Smithing Template in End City chests and duplicate it with popped chorus fruit and obsidian.

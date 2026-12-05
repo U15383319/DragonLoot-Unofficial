@@ -1,48 +1,29 @@
 package net.dragonloot.item;
 
 import net.dragonloot.config.DragonLootConfig;
-import net.dragonloot.init.ModItems;
 import net.dragonloot.init.ModTags;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.ToolMaterial;
 
-public enum DragonToolMaterial implements Tier {
-    INSTANCE;
+public final class DragonToolMaterial {
+    private DragonToolMaterial() {
+    }
 
-    @Override
-    public int getUses() {
+    public static int uses() {
         return 67 * DragonLootConfig.itemDurabilityMultiplier();
     }
 
-    @Override
-    public float getSpeed() {
+    public static float speed() {
         return 12.0F;
     }
 
-    @Override
-    public float getAttackDamageBonus() {
-        return DragonLootConfig.itemBaseDamage();
-    }
-
-    @Override
-    public TagKey<Block> getIncorrectBlocksForDrops() {
-        return ModTags.INCORRECT_FOR_DRAGON_TOOL;
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return DragonLootConfig.toolEnchantability();
-    }
-
-    @Override
-    public Ingredient getRepairIngredient() {
-        return Ingredient.of(ModItems.DRAGON_SCALE.get());
-    }
-
-    @Override
-    public String toString() {
-        return "DRAGON";
+    public static ToolMaterial create() {
+        return new ToolMaterial(
+                ModTags.INCORRECT_FOR_DRAGON_TOOL,
+                uses(),
+                speed(),
+                DragonLootConfig.itemBaseDamage(),
+                DragonLootConfig.toolEnchantability(),
+                ModTags.DRAGON_TOOL_MATERIALS
+        );
     }
 }

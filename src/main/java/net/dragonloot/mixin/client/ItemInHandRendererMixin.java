@@ -4,7 +4,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.dragonloot.init.ModItems;
 import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,8 +17,8 @@ public abstract class ItemInHandRendererMixin {
                     "selectionUsingItemWhileHoldingBowLike",
                     "isChargedCrossbow"
             },
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;is(Lnet/minecraft/world/item/Item;)Z"))
-    private static boolean dragonloot$matchDragonRangedWeapons(ItemStack stack, Item item, Operation<Boolean> original) {
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;is(Ljava/lang/Object;)Z"))
+    private static boolean dragonloot$matchDragonRangedWeapons(ItemStack stack, Object item, Operation<Boolean> original) {
         if (original.call(stack, item)) {
             return true;
         }

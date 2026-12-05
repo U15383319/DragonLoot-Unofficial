@@ -1,0 +1,24 @@
+{
+  "layers": {
+    "horse_body": [
+      {
+        "texture": "dragonloot:dragon"
+      }
+    ],
+    "humanoid": [
+      {
+        "texture": "dragonloot:dragon"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "dragonloot:dragon"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "dragonloot:dragon"
+      }
+    ]
+  }
+}

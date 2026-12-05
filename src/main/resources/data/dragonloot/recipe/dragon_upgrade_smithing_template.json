@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "#": {
-      "item": "minecraft:popped_chorus_fruit"
-    },
-    "C": {
-      "item": "minecraft:obsidian"
-    },
-    "S": {
-      "item": "dragonloot:dragon_upgrade_smithing_template"
-    }
+    "#": "minecraft:popped_chorus_fruit",
+    "C": "minecraft:obsidian",
+    "S": "dragonloot:dragon_upgrade_smithing_template"
   },
   "pattern": [
     "#S#",

@@ -2,7 +2,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.149'
 }
 
 version = mod_version
@@ -12,7 +12,7 @@ base {
     archivesName = 'dragonloot-onyx'
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 sourceSets {
     main {
@@ -45,7 +45,7 @@ neoForge {
     runs {
         client {
             client()
-            gameDirectory = project.file('run/neoforge/client')
+            gameDirectory = project.file('run/26.1.2/client')
             if (project.hasProperty('verifyClient')) {
                 sourceSet = sourceSets.gametest
                 loadedMods = [mods.dragonloot, mods.dragonloot_gametest]
@@ -55,12 +55,12 @@ neoForge {
         }
         server {
             server()
-            gameDirectory = project.file('run/neoforge/server')
+            gameDirectory = project.file('run/26.1.2/server')
             programArgument '--nogui'
         }
         gameTestServer {
             type = 'gameTestServer'
-            gameDirectory = project.file('run/neoforge/gametest')
+            gameDirectory = project.file('run/26.1.2/gametest')
             sourceSet = sourceSets.gametest
             loadedMods = [mods.dragonloot, mods.dragonloot_gametest]
             systemProperty 'neoforge.enabledGameTestNamespaces', 'dragonloot_gametest'
@@ -170,10 +170,10 @@ tasks.matching { it.name == 'runClient' }.configureEach {
             ext.clientVerificationStartedAt = System.currentTimeMillis()
         }
         doLast {
-            def log = project.file('run/neoforge/client/logs/latest.log')
+            def log = project.file('run/26.1.2/client/logs/latest.log')
             if (!log.exists() || log.lastModified() < clientVerificationStartedAt ||
                     !log.getText('UTF-8').contains('PORT_CLIENT_VERIFICATION_PASSED:')) {
-                throw new GradleException('Client verification did not finish successfully; inspect run/neoforge/client/logs/latest.log.')
+                throw new GradleException('Client verification did not finish successfully; inspect run/26.1.2/client/logs/latest.log.')
             }
         }
     }

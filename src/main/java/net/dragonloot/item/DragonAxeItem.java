@@ -1,10 +1,10 @@
 package net.dragonloot.item;
 
 import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.ToolMaterial;
 
 public class DragonAxeItem extends AxeItem {
-    public DragonAxeItem(Tier tier, float attackDamage, float attackSpeed, Properties properties) {
-        super(tier, properties.attributes(AxeItem.createAttributes(tier, attackDamage, attackSpeed)));
+    public DragonAxeItem(ToolMaterial material, float attackDamage, float attackSpeed, Properties properties) {
+        super(material, attackDamage, attackSpeed, properties);
     }
 }

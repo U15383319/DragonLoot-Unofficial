@@ -10,7 +10,6 @@
         "recipes": [
             "dragonloot:compat/netherite_ext/dragon_bow",
             "dragonloot:compat/netherite_ext/dragon_crossbow",
-            "dragonloot:compat/netherite_ext/dragon_horse_armor",
             "dragonloot:compat/netherite_ext/dragon_shield",
             "dragonloot:compat/netherite_ext/dragon_trident",
             "dragonloot:compat/netherite_ext/upgraded_dragon_chestplate"

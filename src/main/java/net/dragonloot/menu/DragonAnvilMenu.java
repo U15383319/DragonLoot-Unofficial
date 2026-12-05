@@ -56,11 +56,11 @@ public class DragonAnvilMenu extends AnvilMenu {
     }
 
     @Override
-    public void createResult() {
+    protected void createResultInternal() {
         boolean previous = calculatingDiscountedCost;
         calculatingDiscountedCost = DragonLootConfig.dragonAnvilNoCap();
         try {
-            super.createResult();
+            super.createResultInternal();
         } finally {
             calculatingDiscountedCost = previous;
         }
@@ -73,7 +73,7 @@ public class DragonAnvilMenu extends AnvilMenu {
 
     @Override
     protected boolean mayPickup(Player player, boolean hasOutput) {
-        return hasOutput && getCost() > 0 && (player.getAbilities().instabuild || player.experienceLevel >= getCost());
+        return hasOutput && getCost() > 0 && (player.hasInfiniteMaterials() || player.experienceLevel >= getCost());
     }
 
     private static int discountedCost(int originalCost) {

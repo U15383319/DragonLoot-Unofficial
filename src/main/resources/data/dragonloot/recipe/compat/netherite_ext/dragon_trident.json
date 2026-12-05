@@ -6,16 +6,10 @@
     }
   ],
   "type": "minecraft:smithing_transform",
-  "base": {
-    "item": "netherite_ext:netherite_trident"
-  },
-  "addition": {
-    "item": "dragonloot:dragon_scale"
-  },
+  "base": "netherite_ext:netherite_trident",
+  "addition": "dragonloot:dragon_scale",
   "result": {
     "id": "dragonloot:dragon_trident"
   },
-  "template": {
-    "item": "dragonloot:dragon_upgrade_smithing_template"
-  }
+  "template": "dragonloot:dragon_upgrade_smithing_template"
 }

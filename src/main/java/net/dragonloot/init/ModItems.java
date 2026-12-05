@@ -1,85 +1,133 @@
 package net.dragonloot.init;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.dragonloot.DragonLoot;
 import net.dragonloot.item.*;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SmithingTemplateItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SmithingTemplateItem;
+import net.minecraft.world.item.component.BlocksAttacks;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.item.component.Weapon;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
+import java.util.Optional;
 
 public final class ModItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, DragonLoot.MOD_ID);
 
     public static final DeferredHolder<Item, Item> DRAGON_SCALE = ITEMS.register("dragon_scale",
-            () -> new DragonScaleItem(new Item.Properties().fireResistant()));
+            id -> new DragonScaleItem(itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_UPGRADE_SMITHING_TEMPLATE = ITEMS.register("dragon_upgrade_smithing_template",
             ModItems::createDragonUpgradeTemplate);
     public static final DeferredHolder<Item, Item> DRAGON_ANVIL = ITEMS.register("dragon_anvil",
-            () -> new DragonAnvilItem(ModBlocks.DRAGON_ANVIL.get(), new Item.Properties()));
+            id -> new DragonAnvilItem(ModBlocks.DRAGON_ANVIL.get(), itemProps(id).useBlockDescriptionPrefix()));
     public static final DeferredHolder<Item, Item> DRAGON_HORSE_ARMOR = ITEMS.register("dragon_horse_armor",
-            () -> new DragonHorseArmorItem(new Item.Properties().stacksTo(1).fireResistant()));
+            id -> new DragonHorseArmorItem(itemProps(id).fireResistant()));
 
     public static final DeferredHolder<Item, Item> DRAGON_HELMET = ITEMS.register("dragon_helmet",
-            () -> new DragonHelmetItem(new Item.Properties().fireResistant()));
+            id -> new DragonHelmetItem(itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_CHESTPLATE = ITEMS.register("dragon_chestplate",
-            () -> new DragonArmorItem(DragonArmorMaterial.DRAGON, ArmorItem.Type.CHESTPLATE, new Item.Properties().fireResistant()));
+            id -> new DragonArmorItem(DragonArmorMaterial.dragon(), ArmorType.CHESTPLATE, itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_LEGGINGS = ITEMS.register("dragon_leggings",
-            () -> new DragonArmorItem(DragonArmorMaterial.DRAGON, ArmorItem.Type.LEGGINGS, new Item.Properties().fireResistant()));
+            id -> new DragonArmorItem(DragonArmorMaterial.dragon(), ArmorType.LEGGINGS, itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_BOOTS = ITEMS.register("dragon_boots",
-            () -> new DragonArmorItem(DragonArmorMaterial.DRAGON, ArmorItem.Type.BOOTS, new Item.Properties().fireResistant()));
+            id -> new DragonArmorItem(DragonArmorMaterial.dragon(), ArmorType.BOOTS, itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> UPGRADED_DRAGON_CHESTPLATE = ITEMS.register("upgraded_dragon_chestplate",
-            () -> new DragonArmorItem(DragonArmorMaterial.DRAGON, ArmorItem.Type.CHESTPLATE, new Item.Properties().fireResistant(), true));
+            id -> new DragonArmorItem(DragonArmorMaterial.dragonWinged(), ArmorType.CHESTPLATE, itemProps(id).fireResistant(), true));
 
     public static final DeferredHolder<Item, Item> DRAGON_PICKAXE = ITEMS.register("dragon_pickaxe",
-            () -> new DragonPickaxeItem(DragonToolMaterial.INSTANCE, 1, -2.8F, new Item.Properties().fireResistant()));
+            id -> new DragonPickaxeItem(DragonToolMaterial.create(), 1.0F, -2.8F, itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_AXE = ITEMS.register("dragon_axe",
-            () -> new DragonAxeItem(DragonToolMaterial.INSTANCE, 5.0F, -3.0F, new Item.Properties().fireResistant()));
+            id -> new DragonAxeItem(DragonToolMaterial.create(), 5.0F, -3.0F, itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_SHOVEL = ITEMS.register("dragon_shovel",
-            () -> new DragonShovelItem(DragonToolMaterial.INSTANCE, 1.5F, -3.0F, new Item.Properties().fireResistant()));
+            id -> new DragonShovelItem(DragonToolMaterial.create(), 1.5F, -3.0F, itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_HOE = ITEMS.register("dragon_hoe",
-            () -> new DragonHoeItem(DragonToolMaterial.INSTANCE, -4, -2.0F, new Item.Properties().fireResistant()));
+            id -> new DragonHoeItem(DragonToolMaterial.create(), -4.0F, -2.0F, itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_SWORD = ITEMS.register("dragon_sword",
-            () -> new DragonSwordItem(DragonToolMaterial.INSTANCE, 3, -2.4F, new Item.Properties().fireResistant()));
+            id -> new DragonSwordItem(DragonToolMaterial.create(), 3.0F, -2.4F, itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_MACE = ITEMS.register("dragon_mace",
-            () -> new DragonMaceItem(new Item.Properties().durability(DragonToolMaterial.INSTANCE.getUses()).fireResistant()));
+            id -> new DragonMaceItem(itemProps(id).durability(DragonToolMaterial.uses()).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_BOW = ITEMS.register("dragon_bow",
-            () -> new DragonBowItem(new Item.Properties().durability(DragonToolMaterial.INSTANCE.getUses()).fireResistant()));
+            id -> new DragonBowItem(itemProps(id)
+                    .durability(DragonToolMaterial.uses())
+                    .enchantable(1)
+                    .repairable(ModTags.DRAGON_TOOL_MATERIALS)
+                    .fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_CROSSBOW = ITEMS.register("dragon_crossbow",
-            () -> new DragonCrossbowItem(new Item.Properties().durability(DragonToolMaterial.INSTANCE.getUses()).fireResistant()));
+            id -> new DragonCrossbowItem(itemProps(id)
+                    .stacksTo(1)
+                    .durability(DragonToolMaterial.uses())
+                    .component(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY)
+                    .enchantable(1)
+                    .repairable(ModTags.DRAGON_TOOL_MATERIALS)
+                    .fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_TRIDENT = ITEMS.register("dragon_trident",
-            () -> new DragonTridentItem(new Item.Properties().durability(DragonToolMaterial.INSTANCE.getUses()).fireResistant()));
+            id -> new DragonTridentItem(itemProps(id)
+                    .durability(DragonToolMaterial.uses())
+                    .enchantable(1)
+                    .component(DataComponents.WEAPON, new Weapon(1))
+                    .repairable(ModTags.DRAGON_TOOL_MATERIALS)
+                    .fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_SHIELD = ITEMS.register("dragon_shield",
-            () -> new DragonShieldItem(new Item.Properties().durability(DragonToolMaterial.INSTANCE.getUses()).fireResistant()));
+            id -> new DragonShieldItem(itemProps(id)
+                    .durability(DragonToolMaterial.uses())
+                    .component(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY)
+                    .repairable(ModTags.DRAGON_TOOL_MATERIALS)
+                    .equippableUnswappable(EquipmentSlot.OFFHAND)
+                    .delayedComponent(
+                            DataComponents.BLOCKS_ATTACKS,
+                            context -> new BlocksAttacks(
+                                    0.25F,
+                                    1.0F,
+                                    List.of(new BlocksAttacks.DamageReduction(90.0F, Optional.empty(), 0.0F, 1.0F)),
+                                    new BlocksAttacks.ItemDamageFunction(3.0F, 1.0F, 1.0F),
+                                    Optional.of(context.getOrThrow(DamageTypeTags.BYPASSES_SHIELD)),
+                                    Optional.of(SoundEvents.SHIELD_BLOCK),
+                                    Optional.of(SoundEvents.SHIELD_BREAK)
+                            )
+                    )
+                    .component(DataComponents.BREAK_SOUND, SoundEvents.SHIELD_BREAK)
+                    .fireResistant()));
 
     private ModItems() {
     }
 
-    private static SmithingTemplateItem createDragonUpgradeTemplate() {
+    private static Item.Properties itemProps(Identifier id) {
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id));
+    }
+
+    private static SmithingTemplateItem createDragonUpgradeTemplate(Identifier id) {
         return new SmithingTemplateItem(
                 Component.translatable("item.dragonloot.smithing_template.dragon_upgrade.applies_to").withStyle(ChatFormatting.BLUE),
                 Component.translatable("item.dragonloot.smithing_template.dragon_upgrade.ingredients").withStyle(ChatFormatting.BLUE),
-                Component.translatable("upgrade.dragonloot.dragon_upgrade").withStyle(ChatFormatting.GRAY),
                 Component.translatable("item.dragonloot.smithing_template.dragon_upgrade.base_slot_description"),
                 Component.translatable("item.dragonloot.smithing_template.dragon_upgrade.additions_slot_description"),
                 List.of(
-                        ResourceLocation.withDefaultNamespace("item/empty_armor_slot_helmet"),
-                        ResourceLocation.withDefaultNamespace("item/empty_slot_sword"),
-                        ResourceLocation.withDefaultNamespace("item/empty_armor_slot_chestplate"),
-                        ResourceLocation.withDefaultNamespace("item/empty_slot_pickaxe"),
-                        ResourceLocation.withDefaultNamespace("item/empty_armor_slot_leggings"),
-                        ResourceLocation.withDefaultNamespace("item/empty_slot_axe"),
-                        ResourceLocation.withDefaultNamespace("item/empty_armor_slot_boots"),
-                        ResourceLocation.withDefaultNamespace("item/empty_slot_hoe"),
-                        ResourceLocation.withDefaultNamespace("item/empty_slot_shovel")
+                        Identifier.withDefaultNamespace("container/slot/helmet"),
+                        Identifier.withDefaultNamespace("container/slot/sword"),
+                        Identifier.withDefaultNamespace("container/slot/chestplate"),
+                        Identifier.withDefaultNamespace("container/slot/pickaxe"),
+                        Identifier.withDefaultNamespace("container/slot/leggings"),
+                        Identifier.withDefaultNamespace("container/slot/axe"),
+                        Identifier.withDefaultNamespace("container/slot/boots"),
+                        Identifier.withDefaultNamespace("container/slot/hoe"),
+                        Identifier.withDefaultNamespace("container/slot/shovel")
                 ),
-                List.of(DragonLoot.id("item/empty_slot_dragon_scale"))
+                List.of(DragonLoot.id("container/slot/dragon_scale")),
+                itemProps(id).rarity(Rarity.UNCOMMON)
         );
     }
 }

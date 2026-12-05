@@ -1,23 +1,23 @@
 package net.dragonloot.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.dragonloot.DragonLoot;
 import net.dragonloot.entity.DragonTridentEntity;
-import net.minecraft.client.model.TridentModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.model.object.projectile.TridentModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.entity.state.ThrownTridentRenderState;
+import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Unit;
 
-public class DragonTridentRenderer extends EntityRenderer<DragonTridentEntity> {
-    private static final ResourceLocation TEXTURE = DragonLoot.id("textures/entity/dragon_trident.png");
+public class DragonTridentRenderer extends EntityRenderer<DragonTridentEntity, ThrownTridentRenderState> {
+    public static final Identifier TEXTURE = DragonLoot.id("textures/entity/dragon_trident.png");
     private final TridentModel model;
 
     public DragonTridentRenderer(EntityRendererProvider.Context context) {
@@ -26,18 +26,39 @@ public class DragonTridentRenderer extends EntityRenderer<DragonTridentEntity> {
     }
 
     @Override
-    public void render(DragonTridentEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+    public void submit(ThrownTridentRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90.0F));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot()) + 90.0F));
-        VertexConsumer consumer = ItemRenderer.getFoilBufferDirect(buffer, this.model.renderType(getTextureLocation(entity)), false, entity.isFoil());
-        this.model.renderToBuffer(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY);
+        poseStack.mulPose(Axis.YP.rotationDegrees(state.yRot - 90.0F));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(state.xRot + 90.0F));
+        submitNodeCollector.order(0)
+                .submitModel(this.model, Unit.INSTANCE, poseStack, TEXTURE, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+        if (state.isFoil) {
+            submitNodeCollector.order(1)
+                    .submitModel(
+                            this.model,
+                            Unit.INSTANCE,
+                            poseStack,
+                            ItemFeatureRenderer.getFoilRenderType(this.model.renderType(TEXTURE), false),
+                            state.lightCoords,
+                            OverlayTexture.NO_OVERLAY,
+                            state.outlineColor,
+                            null
+                    );
+        }
         poseStack.popPose();
-        super.render(entity, yaw, partialTick, poseStack, buffer, packedLight);
+        super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(DragonTridentEntity entity) {
-        return TEXTURE;
+    public ThrownTridentRenderState createRenderState() {
+        return new ThrownTridentRenderState();
+    }
+
+    @Override
+    public void extractRenderState(DragonTridentEntity entity, ThrownTridentRenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.yRot = entity.getYRot(partialTicks);
+        state.xRot = entity.getXRot(partialTicks);
+        state.isFoil = entity.isFoil();
     }
 }

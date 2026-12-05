@@ -2,8 +2,8 @@
   "required": true,
   "minVersion": "0.8",
   "package": "net.dragonloot.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": ["AnvilBlockMixin", "ItemStackMixin", "PlayerMixin"],
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["AbstractArrowAccessor", "AnvilBlockMixin", "ItemStackMixin", "PlayerMixin"],
   "client": ["client.ItemInHandRendererMixin"],
   "injectors": {
     "defaultRequire": 1

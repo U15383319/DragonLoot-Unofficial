@@ -6,10 +6,9 @@ import net.dragonloot.init.ModCreativeTabs;
 import net.dragonloot.init.ModEntities;
 import net.dragonloot.init.ModItems;
 import net.dragonloot.init.ModMenus;
-import net.dragonloot.item.DragonArmorMaterial;
-import net.dragonloot.menu.DragonAnvilMenu;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemCooldowns;
@@ -19,16 +18,15 @@ import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.LootTableLoadEvent;
-import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.LootTableLoadEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -36,11 +34,11 @@ import java.util.WeakHashMap;
 @Mod(DragonLoot.MOD_ID)
 public class DragonLoot {
     public static final String MOD_ID = "dragonloot";
+    private static final Identifier DRAGON_SHIELD_COOLDOWN_GROUP = id("dragon_shield");
     private final Map<Player, ItemCooldowns.CooldownInstance> adjustedDragonShieldCooldowns = new WeakHashMap<>();
 
-        public DragonLoot(IEventBus modBus, ModContainer modContainer) {
+    public DragonLoot(IEventBus modBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.STARTUP, DragonLootConfig.SPEC, "dragonloot-common.toml");
-        DragonArmorMaterial.MATERIALS.register(modBus);
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModEntities.ENTITY_TYPES.register(modBus);
@@ -50,20 +48,20 @@ public class DragonLoot {
         NeoForge.EVENT_BUS.register(this);
     }
 
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
     @SubscribeEvent
     public void onDragonDeathTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof EnderDragon dragon)
-                || dragon.level().isClientSide()
+                || !(dragon.level() instanceof ServerLevel serverLevel)
                 || !dragon.isDeadOrDying()
                 || dragon.dragonDeathTime != 150) {
             return;
         }
 
-        int nearbyPlayers = dragon.level().getEntitiesOfClass(
+        int nearbyPlayers = serverLevel.getEntitiesOfClass(
                 Player.class,
                 new AABB(dragon.blockPosition()).inflate(128.0D),
                 player -> !player.isSpectator()).size();
@@ -76,14 +74,7 @@ public class DragonLoot {
         }
 
         for (int i = 0; i < total; i++) {
-            dragon.spawnAtLocation(new ItemStack(ModItems.DRAGON_SCALE.get()));
-        }
-    }
-
-    @SubscribeEvent
-    public void onDragonAnvilRepair(AnvilRepairEvent event) {
-        if (event.getEntity().containerMenu instanceof DragonAnvilMenu) {
-            event.setBreakChance(0.0F);
+            dragon.spawnAtLocation(serverLevel, new ItemStack(ModItems.DRAGON_SCALE.get()));
         }
     }
 
@@ -95,8 +86,7 @@ public class DragonLoot {
         }
 
         ItemCooldowns cooldowns = player.getCooldowns();
-        var shield = ModItems.DRAGON_SHIELD.get();
-        var active = cooldowns.cooldowns.get(shield);
+        var active = cooldowns.cooldowns.get(DRAGON_SHIELD_COOLDOWN_GROUP);
         if (active == null) {
             adjustedDragonShieldCooldowns.remove(player);
             return;
@@ -105,18 +95,18 @@ public class DragonLoot {
             return;
         }
 
-        int original = active.endTime - active.startTime;
-        int remaining = active.endTime - cooldowns.tickCount;
+        int original = active.endTime() - active.startTime();
+        int remaining = active.endTime() - cooldowns.tickCount;
         int duration = Math.max(1, Mth.ceil(original * DragonLootConfig.dragonShieldDisableCooldownMultiplier()));
         if (duration < remaining) {
-            cooldowns.addCooldown(shield, duration);
+            cooldowns.addCooldown(DRAGON_SHIELD_COOLDOWN_GROUP, duration);
         }
-        adjustedDragonShieldCooldowns.put(player, cooldowns.cooldowns.get(shield));
+        adjustedDragonShieldCooldowns.put(player, cooldowns.cooldowns.get(DRAGON_SHIELD_COOLDOWN_GROUP));
     }
 
     @SubscribeEvent
     public void onLootTableLoad(LootTableLoadEvent event) {
-        if (ResourceLocation.fromNamespaceAndPath("minecraft", "chests/end_city_treasure").equals(event.getName())) {
+        if (Identifier.withDefaultNamespace("chests/end_city_treasure").equals(event.getName())) {
             event.getTable().addPool(LootPool.lootPool()
                     .name("dragonloot_dragon_upgrade_template")
                     .setRolls(ConstantValue.exactly(1.0F))

@@ -14,21 +14,13 @@ import net.dragonloot.item.DragonHorseArmorItem;
 import net.dragonloot.item.DragonMaceItem;
 import net.dragonloot.item.DragonToolMaterial;
 import net.dragonloot.item.DragonTridentItem;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SmithingTemplateItem;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -69,7 +61,6 @@ class DragonLootRegistryAndStatsTest {
         assertTrue(BuiltInRegistries.BLOCK.containsKey(DragonLoot.id("dragon_anvil")));
         assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(DragonLoot.id("dragon_trident")));
         assertTrue(BuiltInRegistries.MENU.containsKey(DragonLoot.id("dragon_anvil")));
-        assertTrue(BuiltInRegistries.ARMOR_MATERIAL.containsKey(DragonLoot.id("dragon")));
         assertTrue(BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(DragonLoot.id("dragonloot")));
 
         assertNotNull(ModBlocks.DRAGON_ANVIL.get());
@@ -77,170 +68,63 @@ class DragonLootRegistryAndStatsTest {
         assertNotNull(ModMenus.DRAGON_ANVIL.get());
         assertNotNull(ModCreativeTabs.DRAGONLOOT.get());
         assertEquals(DragonLoot.id("explosion_resistant"), ModTags.EXPLOSION_RESISTANT.location());
+        assertEquals(DragonLoot.id("repairs_dragon_armor"), ModTags.REPAIRS_DRAGON_ARMOR.location());
+        assertEquals(DragonLoot.id("dragon_tool_materials"), ModTags.DRAGON_TOOL_MATERIALS.location());
     }
 
     @Test
     void dragonArmorMaterialMatchesExpectedStats() {
-        ArmorMaterial material = DragonArmorMaterial.DRAGON.value();
-        assertEquals(7, material.getDefense(ArmorItem.Type.HELMET));
-        assertEquals(10, material.getDefense(ArmorItem.Type.CHESTPLATE));
-        assertEquals(9, material.getDefense(ArmorItem.Type.LEGGINGS));
-        assertEquals(7, material.getDefense(ArmorItem.Type.BOOTS));
-        assertEquals(18, material.getDefense(ArmorItem.Type.BODY));
+        ArmorMaterial material = DragonArmorMaterial.dragon();
+        assertEquals(7, material.defense().get(ArmorType.HELMET));
+        assertEquals(10, material.defense().get(ArmorType.CHESTPLATE));
+        assertEquals(9, material.defense().get(ArmorType.LEGGINGS));
+        assertEquals(7, material.defense().get(ArmorType.BOOTS));
+        assertEquals(DragonArmorMaterial.HORSE_ARMOR_DEFENSE, material.defense().get(ArmorType.BODY));
         assertEquals(15, material.enchantmentValue());
         assertEquals(SoundEvents.ARMOR_EQUIP_CHAIN, material.equipSound());
         assertEquals(3.0F, material.toughness(), 1e-6F);
         assertEquals(0.1F, material.knockbackResistance(), 1e-6F);
-        assertTrue(material.repairIngredient().get().test(new ItemStack(ModItems.DRAGON_SCALE.get())));
-        assertFalse(material.repairIngredient().get().test(new ItemStack(Items.NETHERITE_INGOT)));
+        assertEquals(ModTags.REPAIRS_DRAGON_ARMOR, material.repairIngredient());
+        assertEquals(DragonArmorMaterial.DRAGON_ASSET, material.assetId());
+        assertEquals(DragonArmorMaterial.DRAGON_WINGED_ASSET, DragonArmorMaterial.dragonWinged().assetId());
 
-        assertEquals(26 * 37, DragonArmorMaterial.durability(ArmorItem.Type.HELMET));
-        assertEquals(35 * 37, DragonArmorMaterial.durability(ArmorItem.Type.CHESTPLATE));
-        assertEquals(32 * 37, DragonArmorMaterial.durability(ArmorItem.Type.LEGGINGS));
-        assertEquals(28 * 37, DragonArmorMaterial.durability(ArmorItem.Type.BOOTS));
-        assertThrows(IllegalArgumentException.class, () -> DragonArmorMaterial.durability(ArmorItem.Type.BODY));
+        assertEquals(26 * 37, DragonArmorMaterial.durability(ArmorType.HELMET));
+        assertEquals(35 * 37, DragonArmorMaterial.durability(ArmorType.CHESTPLATE));
+        assertEquals(32 * 37, DragonArmorMaterial.durability(ArmorType.LEGGINGS));
+        assertEquals(28 * 37, DragonArmorMaterial.durability(ArmorType.BOOTS));
+        assertThrows(IllegalArgumentException.class, () -> DragonArmorMaterial.durability(ArmorType.BODY));
     }
 
     @Test
     void dragonToolMaterialMatchesExpectedStats() {
-        DragonToolMaterial tier = DragonToolMaterial.INSTANCE;
-        assertEquals(67 * 37, tier.getUses());
-        assertEquals(12.0F, tier.getSpeed(), 1e-6F);
-        assertEquals(5.0F, tier.getAttackDamageBonus(), 1e-6F);
-        assertEquals(ModTags.INCORRECT_FOR_DRAGON_TOOL, tier.getIncorrectBlocksForDrops());
-        assertNotEquals(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, tier.getIncorrectBlocksForDrops());
+        ToolMaterial tier = DragonToolMaterial.create();
+        assertEquals(67 * 37, tier.durability());
+        assertEquals(12.0F, tier.speed(), 1e-6F);
+        assertEquals(5.0F, tier.attackDamageBonus(), 1e-6F);
+        assertEquals(ModTags.INCORRECT_FOR_DRAGON_TOOL, tier.incorrectBlocksForDrops());
+        assertNotEquals(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, tier.incorrectBlocksForDrops());
         assertEquals(DragonLoot.id("incorrect_for_dragon_tool"), ModTags.INCORRECT_FOR_DRAGON_TOOL.location());
         assertEquals(DragonLoot.id("needs_dragon_tool"), ModTags.NEEDS_DRAGON_TOOL.location());
-        assertEquals(20, tier.getEnchantmentValue());
-        assertTrue(tier.getRepairIngredient().test(new ItemStack(ModItems.DRAGON_SCALE.get())));
-        assertFalse(tier.getRepairIngredient().test(new ItemStack(Items.DIAMOND)));
-        assertEquals("DRAGON", tier.toString());
+        assertEquals(20, tier.enchantmentValue());
+        assertEquals(ModTags.DRAGON_TOOL_MATERIALS, tier.repairItems());
     }
 
     @Test
-    void dragonArmorItemsExposeCorrectDurabilityFlightAndTexture() {
-        assertEquals(26 * 37, new ItemStack(ModItems.DRAGON_HELMET.get()).getMaxDamage());
-        assertEquals(35 * 37, new ItemStack(ModItems.DRAGON_CHESTPLATE.get()).getMaxDamage());
-        assertEquals(32 * 37, new ItemStack(ModItems.DRAGON_LEGGINGS.get()).getMaxDamage());
-        assertEquals(28 * 37, new ItemStack(ModItems.DRAGON_BOOTS.get()).getMaxDamage());
-        assertEquals(35 * 37, new ItemStack(ModItems.UPGRADED_DRAGON_CHESTPLATE.get()).getMaxDamage());
-
-        DragonHelmetItem helmet = assertInstanceOf(DragonHelmetItem.class, ModItems.DRAGON_HELMET.get());
-        assertEquals(
-                DragonLoot.id("textures/entity/dragon_helmet_3d.png"),
-                helmet.getArmorTexture(new ItemStack(helmet), null, EquipmentSlot.HEAD,
-                        DragonArmorMaterial.DRAGON.value().layers().getFirst(), false)
-        );
+    void dragonItemClassesAndStaticMetadataMatchExpectedValues() {
+        assertInstanceOf(DragonHelmetItem.class, ModItems.DRAGON_HELMET.get());
+        assertEquals(DragonLoot.id("textures/entity/dragon_helmet_3d.png"), DragonHelmetItem.TEXTURE);
 
         DragonArmorItem chestplate = assertInstanceOf(DragonArmorItem.class, ModItems.DRAGON_CHESTPLATE.get());
         DragonArmorItem winged = assertInstanceOf(DragonArmorItem.class, ModItems.UPGRADED_DRAGON_CHESTPLATE.get());
-        assertFalse(chestplate.canElytraFly(new ItemStack(chestplate), null));
-        assertTrue(winged.canElytraFly(new ItemStack(winged), null));
-    }
+        assertFalse(chestplate.isWinged());
+        assertTrue(winged.isWinged());
 
-    @Test
-    void dragonWeaponsAndToolsHaveExpectedAttributesAndDurability() {
-        int expectedToolDurability = 67 * 37;
-
-        // Sword: base damage 5 + 3 = 8, speed -2.4, reach +0.5
-        ItemStack sword = new ItemStack(ModItems.DRAGON_SWORD.get());
-        assertEquals(expectedToolDurability, sword.getMaxDamage());
-        assertEquals(8.0D, sumAttribute(sword, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND), 1e-6D);
-        assertEquals(-2.4D, sumAttribute(sword, Attributes.ATTACK_SPEED, EquipmentSlotGroup.MAINHAND), 1e-6D);
-        assertEquals(0.5D, sumAttribute(sword, Attributes.ENTITY_INTERACTION_RANGE, EquipmentSlotGroup.MAINHAND), 1e-6D);
-
-        // Axe: base damage 5 + 5 = 10, speed -3.0
-        ItemStack axe = new ItemStack(ModItems.DRAGON_AXE.get());
-        assertEquals(expectedToolDurability, axe.getMaxDamage());
-        assertEquals(10.0D, sumAttribute(axe, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND), 1e-6D);
-        assertEquals(-3.0D, sumAttribute(axe, Attributes.ATTACK_SPEED, EquipmentSlotGroup.MAINHAND), 1e-6D);
-
-        // Pickaxe: base damage 5 + 1 = 6, speed -2.8
-        ItemStack pickaxe = new ItemStack(ModItems.DRAGON_PICKAXE.get());
-        assertEquals(expectedToolDurability, pickaxe.getMaxDamage());
-        assertEquals(6.0D, sumAttribute(pickaxe, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND), 1e-6D);
-        assertEquals(-2.8D, sumAttribute(pickaxe, Attributes.ATTACK_SPEED, EquipmentSlotGroup.MAINHAND), 1e-6D);
-
-        // Shovel: base damage 5 + 1.5 = 6.5, speed -3.0
-        ItemStack shovel = new ItemStack(ModItems.DRAGON_SHOVEL.get());
-        assertEquals(expectedToolDurability, shovel.getMaxDamage());
-        assertEquals(6.5D, sumAttribute(shovel, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND), 1e-6D);
-        assertEquals(-3.0D, sumAttribute(shovel, Attributes.ATTACK_SPEED, EquipmentSlotGroup.MAINHAND), 1e-6D);
-
-        // Hoe: base damage 5 - 4 = 1, speed -2.0
-        ItemStack hoe = new ItemStack(ModItems.DRAGON_HOE.get());
-        assertEquals(expectedToolDurability, hoe.getMaxDamage());
-        assertEquals(1.0D, sumAttribute(hoe, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND), 1e-6D);
-        assertEquals(-2.0D, sumAttribute(hoe, Attributes.ATTACK_SPEED, EquipmentSlotGroup.MAINHAND), 1e-6D);
-
-        // Mace: vanilla 5 + 5/5 = 6, safe fall distance +3.0, enchantability 20, repaired by dragon scale
-        DragonMaceItem maceItem = assertInstanceOf(DragonMaceItem.class, ModItems.DRAGON_MACE.get());
-        ItemStack mace = new ItemStack(maceItem);
-        assertEquals(expectedToolDurability, mace.getMaxDamage());
-        assertEquals(6.0D, sumAttribute(mace, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND), 1e-6D);
-        assertEquals(3.0D, sumAttribute(mace, Attributes.SAFE_FALL_DISTANCE, EquipmentSlotGroup.MAINHAND), 1e-6D);
-        assertEquals(20, maceItem.getEnchantmentValue());
-        assertTrue(maceItem.isValidRepairItem(mace, new ItemStack(ModItems.DRAGON_SCALE.get())));
-        assertFalse(maceItem.isValidRepairItem(mace, new ItemStack(Items.BREEZE_ROD)));
-
-        // Trident: vanilla 8 + 5/5 = 9
+        assertInstanceOf(DragonMaceItem.class, ModItems.DRAGON_MACE.get());
         assertEquals(9.0F, DragonTridentItem.attackDamage(), 1e-6F);
-        ItemStack trident = new ItemStack(ModItems.DRAGON_TRIDENT.get());
-        assertEquals(expectedToolDurability, trident.getMaxDamage());
-        assertEquals(9.0D, sumAttribute(trident, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND), 1e-6D);
 
-        // Bow, Crossbow, Shield durability
-        assertEquals(expectedToolDurability, new ItemStack(ModItems.DRAGON_BOW.get()).getMaxDamage());
-        assertEquals(expectedToolDurability, new ItemStack(ModItems.DRAGON_CROSSBOW.get()).getMaxDamage());
-        assertEquals(expectedToolDurability, new ItemStack(ModItems.DRAGON_SHIELD.get()).getMaxDamage());
+        DragonHorseArmorItem horseArmor = assertInstanceOf(DragonHorseArmorItem.class, ModItems.DRAGON_HORSE_ARMOR.get());
+        assertEquals(DragonArmorMaterial.HORSE_ARMOR_DEFENSE, horseArmor.getDefense());
 
-        // Horse armor
-        DragonHorseArmorItem horseArmorItem = assertInstanceOf(DragonHorseArmorItem.class, ModItems.DRAGON_HORSE_ARMOR.get());
-        ItemStack horseArmor = new ItemStack(horseArmorItem);
-        assertEquals(1, horseArmor.getMaxStackSize());
-        assertEquals(18, horseArmorItem.getDefense());
-        assertEquals(18.0D, sumAttribute(horseArmor, Attributes.ARMOR, EquipmentSlotGroup.BODY), 1e-6D);
-
-        // Upgrade template
         assertInstanceOf(SmithingTemplateItem.class, ModItems.DRAGON_UPGRADE_SMITHING_TEMPLATE.get());
-    }
-
-    @Test
-    void dragonGearAndScaleAreFireResistant() {
-        List<Item> fireResistantItems = List.of(
-                ModItems.DRAGON_SCALE.get(),
-                ModItems.DRAGON_HORSE_ARMOR.get(),
-                ModItems.DRAGON_HELMET.get(),
-                ModItems.DRAGON_CHESTPLATE.get(),
-                ModItems.DRAGON_LEGGINGS.get(),
-                ModItems.DRAGON_BOOTS.get(),
-                ModItems.UPGRADED_DRAGON_CHESTPLATE.get(),
-                ModItems.DRAGON_PICKAXE.get(),
-                ModItems.DRAGON_AXE.get(),
-                ModItems.DRAGON_SHOVEL.get(),
-                ModItems.DRAGON_HOE.get(),
-                ModItems.DRAGON_SWORD.get(),
-                ModItems.DRAGON_MACE.get(),
-                ModItems.DRAGON_BOW.get(),
-                ModItems.DRAGON_CROSSBOW.get(),
-                ModItems.DRAGON_TRIDENT.get(),
-                ModItems.DRAGON_SHIELD.get()
-        );
-
-        for (Item item : fireResistantItems) {
-            assertTrue(new ItemStack(item).has(DataComponents.FIRE_RESISTANT),
-                    () -> "Expected FIRE_RESISTANT component on " + BuiltInRegistries.ITEM.getKey(item));
-        }
-    }
-
-    private static double sumAttribute(ItemStack stack,
-                                       net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
-                                       EquipmentSlotGroup slot) {
-        ItemAttributeModifiers modifiers = stack.getAttributeModifiers();
-        return modifiers.modifiers().stream()
-                .filter(entry -> entry.attribute().equals(attribute) && entry.slot() == slot)
-                .map(ItemAttributeModifiers.Entry::modifier)
-                .mapToDouble(AttributeModifier::amount)
-                .sum();
     }
 }

@@ -10,7 +10,7 @@ import me.shedaniel.clothconfig2.impl.builders.AbstractFieldBuilder;
 import net.dragonloot.config.DragonLootConfig;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 final class DragonLootConfigScreen {
@@ -24,7 +24,7 @@ final class DragonLootConfigScreen {
         ConfigBuilder screen = ConfigBuilder.create()
                 .setParentScreen(parent)
                 .setTitle(Component.translatable(TRANSLATION_PREFIX + "title"))
-                .setDefaultBackgroundTexture(ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/stone.png"))
+                .setDefaultBackgroundTexture(Identifier.withDefaultNamespace("textures/block/stone.png"))
                 .setSavingRunnable(config::save);
         ConfigCategory category = screen.getOrCreateCategory(Component.translatable(TRANSLATION_PREFIX + "category.general"));
         ConfigEntryBuilder entries = screen.entryBuilder();

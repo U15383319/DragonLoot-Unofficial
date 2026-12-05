@@ -1,15 +1,9 @@
 {
   "type": "minecraft:smithing_transform",
-  "base": {
-    "item": "minecraft:netherite_shovel"
-  },
-  "addition": {
-    "item": "dragonloot:dragon_scale"
-  },
+  "base": "minecraft:netherite_shovel",
+  "addition": "dragonloot:dragon_scale",
   "result": {
     "id": "dragonloot:dragon_shovel"
   },
-  "template": {
-    "item": "dragonloot:dragon_upgrade_smithing_template"
-  }
+  "template": "dragonloot:dragon_upgrade_smithing_template"
 }
