@@ -9,9 +9,12 @@ import net.dragonloot.init.ModMenus;
 import net.dragonloot.init.ModTags;
 import net.dragonloot.item.DragonArmorItem;
 import net.dragonloot.item.DragonArmorMaterial;
+import net.dragonloot.item.DragonFishingRodItem;
 import net.dragonloot.item.DragonHelmetItem;
 import net.dragonloot.item.DragonHorseArmorItem;
 import net.dragonloot.item.DragonMaceItem;
+import net.dragonloot.item.DragonShearsItem;
+import net.dragonloot.item.DragonSpearItem;
 import net.dragonloot.item.DragonToolMaterial;
 import net.dragonloot.item.DragonTridentItem;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,11 +49,14 @@ class DragonLootRegistryAndStatsTest {
                 "dragon_shovel",
                 "dragon_hoe",
                 "dragon_sword",
+                "dragon_spear",
                 "dragon_mace",
                 "dragon_bow",
                 "dragon_crossbow",
                 "dragon_trident",
-                "dragon_shield"
+                "dragon_shield",
+                "dragon_fishing_rod",
+                "dragon_shears"
         );
 
         for (String id : expectedItems) {
@@ -120,6 +126,16 @@ class DragonLootRegistryAndStatsTest {
         assertTrue(winged.isWinged());
 
         assertInstanceOf(DragonMaceItem.class, ModItems.DRAGON_MACE.get());
+        assertInstanceOf(DragonSpearItem.class, ModItems.DRAGON_SPEAR.get());
+        assertEquals(1.325F, DragonSpearItem.DAMAGE_MULTIPLIER, 1e-6F);
+        assertEquals(0.35F, DragonSpearItem.DELAY, 1e-6F);
+        assertEquals(8.5F, DragonSpearItem.DISMOUNT_THRESHOLD, 1e-6F);
+        assertInstanceOf(DragonFishingRodItem.class, ModItems.DRAGON_FISHING_ROD.get());
+        assertInstanceOf(DragonShearsItem.class, ModItems.DRAGON_SHEARS.get());
+        assertEquals(25.0F, DragonShearsItem.COBWEB_SPEED, 1e-6F);
+        assertEquals(25.0F, DragonShearsItem.LEAVES_SPEED, 1e-6F);
+        assertEquals(10.0F, DragonShearsItem.WOOL_SPEED, 1e-6F);
+        assertEquals(5.0F, DragonShearsItem.VINE_AND_GLOW_LICHEN_SPEED, 1e-6F);
         assertEquals(9.0F, DragonTridentItem.attackDamage(), 1e-6F);
 
         DragonHorseArmorItem horseArmor = assertInstanceOf(DragonHorseArmorItem.class, ModItems.DRAGON_HORSE_ARMOR.get());

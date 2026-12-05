@@ -1,6 +1,7 @@
 package net.dragonloot.init;
 
 import net.dragonloot.DragonLoot;
+import net.dragonloot.config.DragonLootConfig;
 import net.dragonloot.item.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -58,6 +59,8 @@ public final class ModItems {
             id -> new DragonHoeItem(DragonToolMaterial.create(), -4.0F, -2.0F, itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_SWORD = ITEMS.register("dragon_sword",
             id -> new DragonSwordItem(DragonToolMaterial.create(), 3.0F, -2.4F, itemProps(id).fireResistant()));
+    public static final DeferredHolder<Item, Item> DRAGON_SPEAR = ITEMS.register("dragon_spear",
+            id -> new DragonSpearItem(DragonToolMaterial.create(), itemProps(id).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_MACE = ITEMS.register("dragon_mace",
             id -> new DragonMaceItem(itemProps(id).durability(DragonToolMaterial.uses()).fireResistant()));
     public static final DeferredHolder<Item, Item> DRAGON_BOW = ITEMS.register("dragon_bow",
@@ -101,6 +104,19 @@ public final class ModItems {
                     )
                     .component(DataComponents.BREAK_SOUND, SoundEvents.SHIELD_BREAK)
                     .fireResistant()));
+    public static final DeferredHolder<Item, Item> DRAGON_FISHING_ROD = ITEMS.register("dragon_fishing_rod",
+            id -> new DragonFishingRodItem(itemProps(id)
+                    .durability(DragonToolMaterial.uses())
+                    .enchantable(DragonLootConfig.toolEnchantability())
+                    .repairable(ModTags.DRAGON_TOOL_MATERIALS)
+                    .fireResistant()));
+    public static final DeferredHolder<Item, Item> DRAGON_SHEARS = ITEMS.register("dragon_shears",
+            id -> new DragonShearsItem(itemProps(id)
+                    .durability(DragonToolMaterial.uses())
+                    .component(DataComponents.TOOL, DragonShearsItem.createDragonToolProperties())
+                    .enchantable(DragonLootConfig.toolEnchantability())
+                    .repairable(ModTags.DRAGON_TOOL_MATERIALS)
+                    .fireResistant()));
 
     private ModItems() {
     }
@@ -124,7 +140,8 @@ public final class ModItems {
                         Identifier.withDefaultNamespace("container/slot/axe"),
                         Identifier.withDefaultNamespace("container/slot/boots"),
                         Identifier.withDefaultNamespace("container/slot/hoe"),
-                        Identifier.withDefaultNamespace("container/slot/shovel")
+                        Identifier.withDefaultNamespace("container/slot/shovel"),
+                        Identifier.withDefaultNamespace("container/slot/spear")
                 ),
                 List.of(DragonLoot.id("container/slot/dragon_scale")),
                 itemProps(id).rarity(Rarity.UNCOMMON)

@@ -32,6 +32,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.dispenser.DispenseItemBehavior;
+import net.minecraft.core.dispenser.ShearsDispenseItemBehavior;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -44,6 +48,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Husk;
@@ -59,6 +64,7 @@ import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.component.DamageResistant;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.KineticWeapon;
 import net.minecraft.world.item.enchantment.Enchantable;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Recipe;
@@ -73,6 +79,8 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -84,6 +92,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -119,7 +128,8 @@ public final class DragonLootGameTests {
             new RegisteredTest("dragon_shield_reduced_cooldown_and_dragon_axe_extended_cooldown", 100, DragonLootGameTests::dragonShieldReducedCooldownAndDragonAxeExtendedCooldown),
             new RegisteredTest("dragon_advancements_unlock_recipes_and_grant_armor_challenge", 100, DragonLootGameTests::dragonAdvancementsUnlockRecipesAndGrantArmorChallenge),
             new RegisteredTest("dragon_tools_harvest_tier_is_above_netherite", 100, DragonLootGameTests::dragonToolsHarvestTierIsAboveNetherite),
-            new RegisteredTest("dragon_item_components_attributes_and_fire_resistance", 100, DragonLootGameTests::dragonItemComponentsAttributesAndFireResistance)
+            new RegisteredTest("dragon_item_components_attributes_and_fire_resistance", 100, DragonLootGameTests::dragonItemComponentsAttributesAndFireResistance),
+            new RegisteredTest("dragon_spear_fishing_rod_and_shears_mechanics", 100, DragonLootGameTests::dragonSpearFishingRodAndShearsMechanics)
     );
 
     private DragonLootGameTests() {
@@ -168,11 +178,14 @@ public final class DragonLootGameTests {
                 new SmithingCase(Items.NETHERITE_SHOVEL, scale, ModItems.DRAGON_SHOVEL.get()),
                 new SmithingCase(Items.NETHERITE_HOE, scale, ModItems.DRAGON_HOE.get()),
                 new SmithingCase(Items.NETHERITE_SWORD, scale, ModItems.DRAGON_SWORD.get()),
+                new SmithingCase(Items.NETHERITE_SPEAR, scale, ModItems.DRAGON_SPEAR.get()),
                 new SmithingCase(Items.MACE, scale, ModItems.DRAGON_MACE.get()),
                 new SmithingCase(Items.BOW, scale, ModItems.DRAGON_BOW.get()),
                 new SmithingCase(Items.CROSSBOW, scale, ModItems.DRAGON_CROSSBOW.get()),
                 new SmithingCase(Items.TRIDENT, scale, ModItems.DRAGON_TRIDENT.get()),
                 new SmithingCase(Items.SHIELD, scale, ModItems.DRAGON_SHIELD.get()),
+                new SmithingCase(Items.FISHING_ROD, scale, ModItems.DRAGON_FISHING_ROD.get()),
+                new SmithingCase(Items.SHEARS, scale, ModItems.DRAGON_SHEARS.get()),
                 new SmithingCase(Items.NETHERITE_HORSE_ARMOR, scale, ModItems.DRAGON_HORSE_ARMOR.get())
         );
 
@@ -265,11 +278,14 @@ public final class DragonLootGameTests {
                 ModItems.DRAGON_SHOVEL.get(),
                 ModItems.DRAGON_HOE.get(),
                 ModItems.DRAGON_SWORD.get(),
+                ModItems.DRAGON_SPEAR.get(),
                 ModItems.DRAGON_MACE.get(),
                 ModItems.DRAGON_BOW.get(),
                 ModItems.DRAGON_CROSSBOW.get(),
                 ModItems.DRAGON_TRIDENT.get(),
                 ModItems.DRAGON_SHIELD.get(),
+                ModItems.DRAGON_FISHING_ROD.get(),
+                ModItems.DRAGON_SHEARS.get(),
                 ModItems.DRAGON_ANVIL.get(),
                 ModItems.DRAGON_HORSE_ARMOR.get()
         );
@@ -327,24 +343,25 @@ public final class DragonLootGameTests {
         int maxExpected = minExpected + DragonLootConfig.additionalScalesPerPlayer() * 4;
         AABB searchArea = new AABB(center, center).inflate(16.0D);
 
-        helper.runAfterDelay(5, () -> {
-            helper.assertTrue(dragon.dragonDeathTime >= 150,
-                    "Expected EnderDragon to tick past death tick 150, was " + dragon.dragonDeathTime);
-            long countAtTick150 = countDragonScales(level, searchArea);
-            helper.assertTrue(countAtTick150 >= minExpected && countAtTick150 <= maxExpected,
-                    "Expected between " + minExpected + " and " + maxExpected
-                            + " dragon scales at death tick 150 (dragonDeathTime=" + dragon.dragonDeathTime
-                            + "), found " + countAtTick150);
+        // Drive the real ServerLevel entity tick pipeline (EntityTickEvent.Pre -> tick -> EntityTickEvent.Post)
+        // so chunk-ticket timing at random GameTest coordinates never flakes.
+        level.tickNonPassenger(dragon);
+        helper.assertTrue(dragon.dragonDeathTime == 150,
+                "Expected EnderDragon death tick 150 after ticking from 149, was " + dragon.dragonDeathTime);
+        long countAtTick150 = countDragonScales(level, searchArea);
+        helper.assertTrue(countAtTick150 >= minExpected && countAtTick150 <= maxExpected,
+                "Expected between " + minExpected + " and " + maxExpected
+                        + " dragon scales at death tick 150, found " + countAtTick150);
 
-            helper.runAfterDelay(5, () -> {
-                long countLater = countDragonScales(level, searchArea);
-                helper.assertTrue(countLater == countAtTick150,
-                        "Dragon scales must drop only once at tick 150 (was " + countAtTick150 + ", later " + countLater + ")");
-                dragon.discard();
-                nearbyPlayer.discard();
-                helper.succeed();
-            });
-        });
+        for (int i = 0; i < 5; i++) {
+            level.tickNonPassenger(dragon);
+        }
+        long countLater = countDragonScales(level, searchArea);
+        helper.assertTrue(countLater == countAtTick150,
+                "Dragon scales must drop only once at tick 150 (was " + countAtTick150 + ", later " + countLater + ")");
+        dragon.discard();
+        nearbyPlayer.discard();
+        helper.succeed();
     }
 
     public static void wingedDragonChestplateBreaksIntoDamagedElytra(GameTestHelper helper) {
@@ -604,8 +621,8 @@ public final class DragonLootGameTests {
                         holder.id() + " reward references missing live recipe: " + key.identifier());
             }
         }
-        helper.assertTrue(dragonRecipesAdv.value().rewards().recipes().size() == 12,
-                "dragon_recipes should unlock 12 core smithing recipes");
+        helper.assertTrue(dragonRecipesAdv.value().rewards().recipes().size() == 15,
+                "dragon_recipes should unlock 15 core smithing recipes");
         helper.assertTrue(vanillaRecipesAdv.value().rewards().recipes().size() == 5,
                 "dragon_recipes_vanilla should unlock 5 vanilla-fallback smithing recipes");
 
@@ -624,6 +641,12 @@ public final class DragonLootGameTests {
                 "Recipe book must unlock dragon_shield");
         helper.assertTrue(player.getRecipeBook().contains(recipeKey("upgraded_dragon_chestplate")),
                 "Recipe book must unlock upgraded_dragon_chestplate");
+        helper.assertTrue(player.getRecipeBook().contains(recipeKey("dragon_spear")),
+                "Recipe book must unlock dragon_spear");
+        helper.assertTrue(player.getRecipeBook().contains(recipeKey("dragon_fishing_rod")),
+                "Recipe book must unlock dragon_fishing_rod");
+        helper.assertTrue(player.getRecipeBook().contains(recipeKey("dragon_shears")),
+                "Recipe book must unlock dragon_shears");
 
         ItemStack template = new ItemStack(ModItems.DRAGON_UPGRADE_SMITHING_TEMPLATE.get());
         player.getInventory().add(template.copy());
@@ -712,6 +735,47 @@ public final class DragonLootGameTests {
         helper.assertTrue(shield.getMaxDamage() == expectedToolDurability, "Shield durability mismatch");
         helper.assertTrue(shield.has(DataComponents.BLOCKS_ATTACKS), "Shield must have BLOCKS_ATTACKS component");
 
+        ItemStack spear = new ItemStack(ModItems.DRAGON_SPEAR.get());
+        helper.assertTrue(spear.getMaxDamage() == expectedToolDurability, "Spear durability mismatch");
+        helper.assertTrue(Math.abs(sumAttribute(spear, Attributes.ATTACK_DAMAGE, EquipmentSlotGroup.MAINHAND) - 5.0D) < 1e-6D, "Spear damage mismatch");
+        KineticWeapon spearKinetic = spear.get(DataComponents.KINETIC_WEAPON);
+        helper.assertTrue(spearKinetic != null
+                        && Math.abs(spearKinetic.damageMultiplier() - 1.325F) < 1e-6F
+                        && spearKinetic.delayTicks() == 7,
+                "Dragon Spear KINETIC_WEAPON stats mismatch");
+        helper.assertTrue(spear.has(DataComponents.PIERCING_WEAPON), "Dragon Spear must have PIERCING_WEAPON");
+        helper.assertTrue(spear.has(DataComponents.ATTACK_RANGE), "Dragon Spear must have ATTACK_RANGE");
+        Enchantable spearEnchantable = spear.get(DataComponents.ENCHANTABLE);
+        helper.assertTrue(spearEnchantable != null && spearEnchantable.value() == 20, "Spear enchantability must be 20");
+        helper.assertTrue(spear.isValidRepairItem(new ItemStack(ModItems.DRAGON_SCALE.get())), "Spear must be repaired by dragon scale");
+        helper.assertTrue(spear.is(ItemTags.SPEARS), "Dragon Spear must be in minecraft:spears");
+        helper.assertTrue(spear.is(ItemTags.LUNGE_ENCHANTABLE), "Dragon Spear must be in minecraft:enchantable/lunge");
+
+        ItemStack rod = new ItemStack(ModItems.DRAGON_FISHING_ROD.get());
+        helper.assertTrue(rod.getMaxDamage() == expectedToolDurability, "Fishing rod durability mismatch");
+        Enchantable rodEnchantable = rod.get(DataComponents.ENCHANTABLE);
+        helper.assertTrue(rodEnchantable != null && rodEnchantable.value() == 20, "Fishing rod enchantability must be 20");
+        helper.assertTrue(rod.isValidRepairItem(new ItemStack(ModItems.DRAGON_SCALE.get())), "Fishing rod must be repaired by dragon scale");
+        helper.assertTrue(rod.canPerformAction(ItemAbilities.FISHING_ROD_CAST), "Dragon Fishing Rod must perform FISHING_ROD_CAST");
+        helper.assertTrue(rod.is(ItemTags.FISHING_ENCHANTABLE), "Dragon Fishing Rod must be in minecraft:enchantable/fishing");
+        helper.assertTrue(rod.is(ItemTags.DURABILITY_ENCHANTABLE), "Dragon Fishing Rod must be in minecraft:enchantable/durability");
+
+        ItemStack shears = new ItemStack(ModItems.DRAGON_SHEARS.get());
+        helper.assertTrue(shears.getMaxDamage() == expectedToolDurability, "Shears durability mismatch");
+        Enchantable shearsEnchantable = shears.get(DataComponents.ENCHANTABLE);
+        helper.assertTrue(shearsEnchantable != null && shearsEnchantable.value() == 20, "Shears enchantability must be 20");
+        helper.assertTrue(shears.isValidRepairItem(new ItemStack(ModItems.DRAGON_SCALE.get())), "Shears must be repaired by dragon scale");
+        helper.assertTrue(shears.canPerformAction(ItemAbilities.SHEARS_DIG), "Dragon Shears must perform SHEARS_DIG");
+        helper.assertTrue(shears.canPerformAction(ItemAbilities.SHEARS_HARVEST), "Dragon Shears must perform SHEARS_HARVEST");
+        helper.assertTrue(shears.canPerformAction(ItemAbilities.SHEARS_CARVE), "Dragon Shears must perform SHEARS_CARVE");
+        helper.assertTrue(shears.is(ItemTags.MINING_ENCHANTABLE), "Dragon Shears must be in minecraft:enchantable/mining");
+        helper.assertTrue(shears.is(ItemTags.DURABILITY_ENCHANTABLE), "Dragon Shears must be in minecraft:enchantable/durability");
+        helper.assertTrue(Math.abs(shears.getDestroySpeed(Blocks.COBWEB.defaultBlockState()) - 25.0F) < 1e-6F, "Dragon Shears cobweb speed mismatch");
+        helper.assertTrue(Math.abs(shears.getDestroySpeed(Blocks.OAK_LEAVES.defaultBlockState()) - 25.0F) < 1e-6F, "Dragon Shears leaves speed mismatch");
+        helper.assertTrue(Math.abs(shears.getDestroySpeed(Blocks.WHITE_WOOL.defaultBlockState()) - 10.0F) < 1e-6F, "Dragon Shears wool speed mismatch");
+        helper.assertTrue(Math.abs(shears.getDestroySpeed(Blocks.VINE.defaultBlockState()) - 5.0F) < 1e-6F, "Dragon Shears vine speed mismatch");
+        helper.assertTrue(Math.abs(shears.getDestroySpeed(Blocks.GLOW_LICHEN.defaultBlockState()) - 5.0F) < 1e-6F, "Dragon Shears glow lichen speed mismatch");
+
         ItemStack horseArmor = new ItemStack(ModItems.DRAGON_HORSE_ARMOR.get());
         helper.assertTrue(horseArmor.getMaxStackSize() == 1, "Horse armor max stack size must be 1");
         helper.assertTrue(Math.abs(sumAttribute(horseArmor, Attributes.ARMOR, EquipmentSlotGroup.BODY) - DragonArmorMaterial.HORSE_ARMOR_DEFENSE) < 1e-6D,
@@ -724,14 +788,82 @@ public final class DragonLootGameTests {
                 ModItems.UPGRADED_DRAGON_CHESTPLATE.get(),
                 ModItems.DRAGON_PICKAXE.get(), ModItems.DRAGON_AXE.get(),
                 ModItems.DRAGON_SHOVEL.get(), ModItems.DRAGON_HOE.get(),
-                ModItems.DRAGON_SWORD.get(), ModItems.DRAGON_MACE.get(),
+                ModItems.DRAGON_SWORD.get(), ModItems.DRAGON_SPEAR.get(),
+                ModItems.DRAGON_MACE.get(),
                 ModItems.DRAGON_BOW.get(), ModItems.DRAGON_CROSSBOW.get(),
-                ModItems.DRAGON_TRIDENT.get(), ModItems.DRAGON_SHIELD.get()
+                ModItems.DRAGON_TRIDENT.get(), ModItems.DRAGON_SHIELD.get(),
+                ModItems.DRAGON_FISHING_ROD.get(), ModItems.DRAGON_SHEARS.get()
         )) {
             DamageResistant resistant = new ItemStack(item).get(DataComponents.DAMAGE_RESISTANT);
             helper.assertTrue(resistant != null && DamageTypeTags.IS_FIRE.equals(resistant.types().unwrapKey().orElse(null)),
                     "Expected IS_FIRE DAMAGE_RESISTANT on " + BuiltInRegistries.ITEM.getKey(item));
         }
+
+        helper.succeed();
+    }
+
+    public static void dragonSpearFishingRodAndShearsMechanics(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+
+        // 1. Dragon Spear accepts Lunge and Sharpness
+        ItemStack spear = new ItemStack(ModItems.DRAGON_SPEAR.get());
+        helper.assertTrue(enchantments.getOrThrow(Enchantments.LUNGE).value().canEnchant(spear),
+                "Dragon Spear must accept Lunge enchantment");
+        helper.assertTrue(enchantments.getOrThrow(Enchantments.SHARPNESS).value().canEnchant(spear),
+                "Dragon Spear must accept Sharpness enchantment");
+
+        // 2. Dragon Fishing Rod casts, keeps bobber alive while held, and retrieves cleanly
+        ServerPlayer fisher = makeSurvivalServerPlayer(helper);
+        Vec3 fisherPos = Vec3.atCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+        fisher.setPos(fisherPos.x, fisherPos.y, fisherPos.z);
+        ItemStack rod = new ItemStack(ModItems.DRAGON_FISHING_ROD.get());
+        fisher.setItemInHand(InteractionHand.MAIN_HAND, rod);
+        helper.assertTrue(enchantments.getOrThrow(Enchantments.LUCK_OF_THE_SEA).value().canEnchant(rod),
+                "Dragon Fishing Rod must accept Luck of the Sea");
+        helper.assertTrue(enchantments.getOrThrow(Enchantments.LURE).value().canEnchant(rod),
+                "Dragon Fishing Rod must accept Lure");
+
+        InteractionResult castResult = rod.use(level, fisher, InteractionHand.MAIN_HAND);
+        helper.assertTrue(castResult.consumesAction(), "Dragon Fishing Rod cast must succeed, got " + castResult);
+        helper.assertTrue(fisher.fishing != null && fisher.fishing.isAlive(), "Dragon Fishing Rod must spawn FishingHook");
+        fisher.fishing.tick();
+        helper.assertTrue(fisher.fishing != null && fisher.fishing.isAlive(),
+                "FishingHook must stay alive while holding Dragon Fishing Rod");
+
+        InteractionResult retrieveResult = rod.use(level, fisher, InteractionHand.MAIN_HAND);
+        helper.assertTrue(retrieveResult.consumesAction(), "Dragon Fishing Rod retrieve must succeed, got " + retrieveResult);
+        helper.assertTrue(fisher.fishing == null, "FishingHook must be cleared after retrieve");
+
+        // 3. Dragon Shears shears sheep by hand and via dispenser
+        ItemStack shears = new ItemStack(ModItems.DRAGON_SHEARS.get());
+        helper.assertTrue(enchantments.getOrThrow(Enchantments.EFFICIENCY).value().canEnchant(shears),
+                "Dragon Shears must accept Efficiency");
+        Sheep handSheep = helper.spawn(EntityType.SHEEP, new BlockPos(1, 1, 1));
+        handSheep.setSheared(false);
+        Player shearer = helper.makeMockPlayer(GameType.SURVIVAL);
+        shearer.setItemInHand(InteractionHand.MAIN_HAND, shears);
+        InteractionResult shearResult = shears.interactLivingEntity(shearer, handSheep, InteractionHand.MAIN_HAND);
+        helper.assertTrue(shearResult.consumesAction(), "Dragon Shears must shear sheep, got " + shearResult);
+        helper.assertTrue(handSheep.isSheared(), "Sheep must be sheared after Dragon Shears interaction");
+        helper.assertTrue(shears.getDamageValue() == 1, "Dragon Shears must take 1 damage after shearing sheep");
+
+        DispenseItemBehavior behavior = DispenserBlock.DISPENSER_REGISTRY.get(ModItems.DRAGON_SHEARS.get());
+        helper.assertTrue(behavior instanceof ShearsDispenseItemBehavior,
+                "Dragon Shears must be registered with ShearsDispenseItemBehavior");
+        BlockPos dispenserRel = new BlockPos(3, 1, 1);
+        BlockPos sheepRel = new BlockPos(3, 1, 2);
+        helper.setBlock(dispenserRel, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.SOUTH));
+        Sheep dispenserSheep = helper.spawn(EntityType.SHEEP, sheepRel);
+        dispenserSheep.setSheared(false);
+        BlockPos dispenserAbs = helper.absolutePos(dispenserRel);
+        BlockState dispenserState = level.getBlockState(dispenserAbs);
+        DispenserBlockEntity dispenserEntity = (DispenserBlockEntity) level.getBlockEntity(dispenserAbs);
+        helper.assertTrue(dispenserEntity != null, "Expected DispenserBlockEntity");
+        ItemStack dispensedShears = new ItemStack(ModItems.DRAGON_SHEARS.get());
+        behavior.dispense(new BlockSource(level, dispenserAbs, dispenserState, dispenserEntity), dispensedShears);
+        helper.assertTrue(dispenserSheep.isSheared(), "Dispenser with Dragon Shears must shear sheep in front of it");
+        helper.assertTrue(dispensedShears.getDamageValue() == 1, "Dispensed Dragon Shears must take 1 damage");
 
         helper.succeed();
     }

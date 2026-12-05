@@ -10,5 +10,6 @@ First release of DragonLoot Onyx for Minecraft 26.1.2 and NeoForge 26.1.2.
 - Upgrade a mace into a more durable dragon mace that grants extra safe fall distance in the main hand.
 - Extend shield cooldowns after a successful shield disable with the dragon axe.
 - Use Riptide with the dragon trident in any NeoForge liquid.
+- Upgrade a netherite spear, fishing rod, or shears into fire-resistant dragon gear (dragon spear, dragon fishing rod, and faster dragon shears).
 - Repair and combine gear in the dragon anvil for 80% of the normal cost, up to 30 levels by default.
 - Adjust drops, gear stats, and combat bonuses with the optional Cloth Config screen.

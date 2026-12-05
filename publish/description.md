@@ -11,6 +11,7 @@ An unofficial NeoForge port of [DragonLoot](https://github.com/GitPois1x/DragonL
 - The dragon mace grants 3 blocks of extra safe fall distance in the main hand by default.
 - The dragon axe adds 1 second to the cooldown of shields it disables by default.
 - The dragon trident can use Riptide in water, lava, and other NeoForge liquids.
+- Adds a dragon spear, dragon fishing rod, and faster dragon shears upgraded via the Dragon Upgrade Smithing Template.
 - The dragon anvil charges 80% of the normal cost, up to 30 levels by default.
 - Adjust gear stats, combat bonuses, anvil costs, and dragon scale drops in `config/dragonloot-common.toml`. [Cloth Config 26.1 for NeoForge](https://modrinth.com/mod/cloth-config) adds an optional in-game settings screen.
 

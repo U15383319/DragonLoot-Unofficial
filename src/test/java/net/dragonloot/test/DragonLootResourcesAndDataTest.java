@@ -51,7 +51,7 @@ class DragonLootResourcesAndDataTest {
 
         try (Stream<Path> files = Files.walk(recipeDir)) {
             List<Path> recipeFiles = files.filter(p -> p.toString().endsWith(".json")).toList();
-            assertEquals(23, recipeFiles.size(), "Expected 18 base recipes + 5 netherite_ext compat recipes");
+            assertEquals(26, recipeFiles.size(), "Expected 21 base recipes + 5 netherite_ext compat recipes");
 
             for (Path file : recipeFiles) {
                 String rel = recipeDir.relativize(file).toString().replace('\\', '/').replace(".json", "");
@@ -182,11 +182,14 @@ class DragonLootResourcesAndDataTest {
                 "dragonloot:dragon_axe",
                 "dragonloot:dragon_hoe",
                 "dragonloot:dragon_sword",
+                "dragonloot:dragon_spear",
                 "dragonloot:dragon_mace",
                 "dragonloot:dragon_bow",
                 "dragonloot:dragon_crossbow",
                 "dragonloot:dragon_trident",
                 "dragonloot:dragon_shield",
+                "dragonloot:dragon_fishing_rod",
+                "dragonloot:dragon_shears",
                 "dragonloot:dragon_anvil",
                 "dragonloot:dragon_horse_armor"
         )) {

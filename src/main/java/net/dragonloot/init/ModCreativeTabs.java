@@ -30,11 +30,14 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.DRAGON_SHOVEL.get());
                         output.accept(ModItems.DRAGON_HOE.get());
                         output.accept(ModItems.DRAGON_SWORD.get());
+                        output.accept(ModItems.DRAGON_SPEAR.get());
                         output.accept(ModItems.DRAGON_MACE.get());
                         output.accept(ModItems.DRAGON_BOW.get());
                         output.accept(ModItems.DRAGON_CROSSBOW.get());
                         output.accept(ModItems.DRAGON_TRIDENT.get());
                         output.accept(ModItems.DRAGON_SHIELD.get());
+                        output.accept(ModItems.DRAGON_FISHING_ROD.get());
+                        output.accept(ModItems.DRAGON_SHEARS.get());
                         output.accept(ModItems.DRAGON_HORSE_ARMOR.get());
                     }).build());
 

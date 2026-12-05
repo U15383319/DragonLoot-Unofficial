@@ -5,7 +5,7 @@
   "upgrade.dragonloot.dragon_upgrade": "龙升级",
   "item.dragonloot.smithing_template.dragon_upgrade.applies_to": "龙系装备升级",
   "item.dragonloot.smithing_template.dragon_upgrade.ingredients": "龙鳞或鞘翅",
-  "item.dragonloot.smithing_template.dragon_upgrade.base_slot_description": "放入下界合金装备、弓、弩、三叉戟、重锤、盾牌、钻石马铠、铁砧或龙鳞胸甲",
+  "item.dragonloot.smithing_template.dragon_upgrade.base_slot_description": "放入下界合金装备、弓、弩、三叉戟、重锤、盾牌、钓鱼竿、剪刀、铁砧或龙鳞胸甲",
   "item.dragonloot.smithing_template.dragon_upgrade.additions_slot_description": "放入龙鳞，或用鞘翅升级羽翼龙鳞胸甲",
   
   "item.dragonloot.dragon_helmet": "龙鳞头盔",
@@ -19,10 +19,13 @@
   "item.dragonloot.dragon_shovel": "龙铲",
   "item.dragonloot.dragon_hoe": "龙锄",
   "item.dragonloot.dragon_sword": "龙剑",
+  "item.dragonloot.dragon_spear": "龙矛",
   "item.dragonloot.dragon_mace": "龙重锤",
   "item.dragonloot.dragon_bow": "龙弓",
   "item.dragonloot.dragon_crossbow": "龙弩",
   "item.dragonloot.dragon_shield": "龙盾",
+  "item.dragonloot.dragon_fishing_rod": "龙钓竿",
+  "item.dragonloot.dragon_shears": "龙剪刀",
   
    "item.dragonloot.dragon_horse_armor": "龙马铠",
   "item.dragonloot.dragon_trident": "龙三叉戟",

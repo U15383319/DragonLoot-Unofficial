@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "base": "minecraft:fishing_rod",
+  "addition": "dragonloot:dragon_scale",
+  "result": {
+    "id": "dragonloot:dragon_fishing_rod"
+  },
+  "template": "dragonloot:dragon_upgrade_smithing_template"
+}

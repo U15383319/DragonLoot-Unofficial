@@ -5,7 +5,7 @@
   "upgrade.dragonloot.dragon_upgrade": "Dragon Upgrade",
   "item.dragonloot.smithing_template.dragon_upgrade.applies_to": "Dragon Equipment Upgrades",
   "item.dragonloot.smithing_template.dragon_upgrade.ingredients": "Dragon Scale or Elytra",
-  "item.dragonloot.smithing_template.dragon_upgrade.base_slot_description": "Add netherite equipment, a bow, crossbow, trident, mace, shield, diamond horse armor, an anvil, or a dragon chestplate",
+  "item.dragonloot.smithing_template.dragon_upgrade.base_slot_description": "Add netherite equipment, a bow, crossbow, trident, mace, shield, fishing rod, shears, anvil, or dragon chestplate",
   "item.dragonloot.smithing_template.dragon_upgrade.additions_slot_description": "Add a Dragon Scale, or an Elytra for the winged chestplate",
   
   "item.dragonloot.dragon_helmet": "Dragon Scale Helmet",
@@ -19,10 +19,13 @@
   "item.dragonloot.dragon_shovel": "Dragon Shovel",
   "item.dragonloot.dragon_hoe": "Dragon Hoe",
   "item.dragonloot.dragon_sword": "Dragon Sword",
+  "item.dragonloot.dragon_spear": "Dragon Spear",
   "item.dragonloot.dragon_mace": "Dragon Mace",
   "item.dragonloot.dragon_bow": "Dragon Bow",
   "item.dragonloot.dragon_crossbow": "Dragon Crossbow",
   "item.dragonloot.dragon_shield": "Dragon Shield",
+  "item.dragonloot.dragon_fishing_rod": "Dragon Fishing Rod",
+  "item.dragonloot.dragon_shears": "Dragon Shears",
 
   "item.dragonloot.dragon_horse_armor": "Dragon Horse Armor",
   "item.dragonloot.dragon_trident": "Dragon Trident",

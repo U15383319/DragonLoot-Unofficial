@@ -12,6 +12,7 @@ Defeat the Ender Dragon for scales and use them to upgrade armor, tools, weapons
 - The dragon mace grants 3 blocks of extra safe fall distance in the main hand by default and can be repaired with dragon scales.
 - The dragon axe adds 1 second to the cooldown of shields it disables by default.
 - The dragon trident can use Riptide in water, lava, and other NeoForge liquids.
+- Adds a dragon spear (upgraded from a netherite spear with higher base damage, stronger charge multiplier, and faster wind-up), dragon fishing rod, and faster dragon shears.
 - Dragon horse armor upgrades from vanilla netherite horse armor with 22 armor defense. When [Netherite Extension](https://modrinth.com/mod/netheriteextension) (`netherite_ext`) is installed, smithing upgrades for the dragon trident, bow, crossbow, shield, and winged dragon chestplate automatically use its netherite gear instead of vanilla items.
 - The dragon anvil charges 80% of the normal cost, up to 30 levels by default. Both values are configurable.
 

@@ -126,7 +126,7 @@ public final class DragonLootClientSmokeTest {
             });
             stage = 3;
             ticks = 0;
-        } else if (stage == 3 && ticks > 25) {
+        } else if (stage == 3 && client.player.getTicksUsingItem() >= 20 && ticks > 25) {
             LocalPlayer player = client.player;
             if (!player.isUsingItem() || !player.getUseItem().is(ModItems.DRAGON_BOW.get())) {
                 throw new IllegalStateException("Player must still be drawing Dragon Bow");
@@ -159,7 +159,7 @@ public final class DragonLootClientSmokeTest {
             });
             stage = 5;
             ticks = 0;
-        } else if (stage == 5 && ticks > 25) {
+        } else if (stage == 5 && client.player.getTicksUsingItem() >= 20 && ticks > 25) {
             LocalPlayer player = client.player;
             float vanillaBowAimFov = currentFovModifier(client, player);
             if (Math.abs(dragonBowAimFov - vanillaBowAimFov) > 0.005F) {
@@ -204,10 +204,20 @@ public final class DragonLootClientSmokeTest {
             ticks = 0;
         } else if (stage == 9 && ticks > 15) {
             capture(client, "dragon-mace-and-shield");
+            setPlayerHands(client, new ItemStack(ModItems.DRAGON_SPEAR.get()), new ItemStack(ModItems.DRAGON_SHEARS.get()));
             stage = 10;
             ticks = 0;
-        } else if (stage == 10 && PENDING_SCREENSHOTS.get() == 0 && ticks > 5) {
-            LOGGER.info("PORT_CLIENT_VERIFICATION_PASSED: fov-zoom={}, offhand-hiding, models, shield-atlas, mace-render",
+        } else if (stage == 10 && ticks > 15) {
+            capture(client, "dragon-spear-and-shears");
+            setPlayerHands(client, new ItemStack(ModItems.DRAGON_FISHING_ROD.get()), ItemStack.EMPTY);
+            stage = 11;
+            ticks = 0;
+        } else if (stage == 11 && ticks > 15) {
+            capture(client, "dragon-fishing-rod");
+            stage = 12;
+            ticks = 0;
+        } else if (stage == 12 && PENDING_SCREENSHOTS.get() == 0 && ticks > 5) {
+            LOGGER.info("PORT_CLIENT_VERIFICATION_PASSED: fov-zoom={}, offhand-hiding, models, shield-atlas, mace-render, spear-shears-rod",
                     dragonBowAimFov);
             stage = 99;
             client.execute(client::stop);
